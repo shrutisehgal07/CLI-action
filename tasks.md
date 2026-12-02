@@ -89,7 +89,7 @@ These come first. They have no test cases of their own; each is finished when it
   - Files: pyproject.toml, .gitignore (.venv, *.db, outbox/, __pycache__, .pytest_cache, *.egg-info), .gitattributes (`tests/fixtures/** -text`, so Windows autocrlf never rewrites sample notes), CLAUDE.md "Commands" section (venv, install, pytest, run the CLI)
   - Done when: `python -m venv .venv` then `pip install -e .[dev]` succeeds (P-02, P-07: requires-python >=3.11, console script `actiontrack = actiontrack.cli:main`, `pytest` as the only dev dependency); `pytest --collect-only -q` runs without a config error (pytest config: `testpaths = tests`, `pythonpath = src`, `--import-mode=importlib` so `tests/data-model/` works).
 
-- [ ] **T-SET-03** Package skeleton and CLI shell
+- [x] **T-SET-03** Package skeleton and CLI shell
   - Needs: T-SET-02
   - Requirements: -
   - Test cases: none
