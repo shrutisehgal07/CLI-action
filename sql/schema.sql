@@ -102,3 +102,5 @@ CREATE TABLE draft_request_items (
     section    TEXT NOT NULL CHECK (section IN ('overdue', 'open', 'confirm')),
     PRIMARY KEY (request_id, item_id)
 );
+
+PRAGMA user_version = 1;

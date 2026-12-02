@@ -37,8 +37,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
     """Create the schema on a fresh database; a no-op once initialised."""
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version == 0:
+        # schema.sql ends with PRAGMA user_version = <SCHEMA_VERSION>
         conn.executescript((SQL_DIR / "schema.sql").read_text(encoding="utf-8"))
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     elif version != SCHEMA_VERSION:
         raise RuntimeError(
             f"unsupported database version {version} (expected {SCHEMA_VERSION})"
