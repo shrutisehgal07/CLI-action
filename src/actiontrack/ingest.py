@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from actiontrack import clock, db, dates, note_parser, owners, people
+from actiontrack import clock, db, dates, merge, normalize, note_parser, owners, people
 from actiontrack.discovery import NoteFile, discover
 from actiontrack.report import Report
 
@@ -114,7 +114,8 @@ def store_item(conn: sqlite3.Connection, note: ParsedNote, note_id: int, raw: no
                attendees: list[owners.Person], everyone: list[owners.Person], report: Report) -> None:
     """Store one occurrence per owner named on the line (``A & B`` gives two).
 
-    Interim (T-ING-06): every occurrence is its own item; merging arrives with T-DM-01.
+    Occurrences with the same duplicate key attach to one item (T-DM-01); status, due date
+    and display text are settled by the recompute of T-DM-02.
     """
     if raw.form == "table_row":
         owner_text, task = raw.owner_cell, raw.action_cell
@@ -138,20 +139,16 @@ def store_item(conn: sqlite3.Connection, note: ParsedNote, note_id: int, raw: no
             report.warn(f"{where}: ambiguous owner '{res.raw}' (candidates: {names})")
         elif res.unknown:
             report.warn(f"{where}: owner '{res.raw}' matches nobody known; item left unassigned")
-        done = raw.checked
-        cur = conn.execute(db.query("insert_item"), {
-            "owner_state": res.state,
-            "owner_person_id": res.candidates[0].id if res.state == "resolved" else None,
-            "owner_raw": res.raw, "task": task, "task_key": task.lower(), "due_date": due_date,
-            "status": "done" if done else "open",
-            "done_origin": "note" if done else None,
-            "done_at": note.meeting_date.isoformat() if done else None,
-        })
-        if res.state == "ambiguous":
-            for cand in res.candidates:
-                conn.execute(db.query("insert_item_candidate"), {"item_id": cur.lastrowid, "person_id": cand.id})
+        identity = merge.OwnerIdentity(
+            res.state,
+            res.candidates[0].id if res.state == "resolved" else None,
+            tuple(sorted(c.id for c in res.candidates)) if res.state == "ambiguous" else (),
+        )
+        item_id, _created = merge.find_or_create_item(
+            conn, identity, res.raw, task, normalize.task_key(task), due_date,
+            raw.checked, note.meeting_date.isoformat())
         conn.execute(db.query("insert_occurrence"), {
-            "item_id": cur.lastrowid, "note_id": note_id, "line_no": raw.line_no,
+            "item_id": item_id, "note_id": note_id, "line_no": raw.line_no,
             "raw_text": raw.raw_text, "form": raw.form, "checked": 1 if raw.checked else 0,
             "due_raw": due_raw, "due_date": due_date, "helper_note": spec.helper,
         })

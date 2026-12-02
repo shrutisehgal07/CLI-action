@@ -46,6 +46,11 @@ CREATE TABLE items (
     CHECK (status = 'open' OR done_origin IS NOT NULL)
 );
 CREATE INDEX items_task_key ON items (task_key);
+-- The duplicate key (DM-012): one item per resolved owner and task_key, and one shared
+-- 'unassigned' identity per task_key. Ambiguous items are keyed by their candidate set,
+-- which lives in item_candidates and is checked by the application.
+CREATE UNIQUE INDEX items_key_resolved ON items (owner_person_id, task_key) WHERE owner_state = 'resolved';
+CREATE UNIQUE INDEX items_key_unassigned ON items (task_key) WHERE owner_state = 'unassigned';
 
 CREATE TABLE item_candidates (
     item_id   INTEGER NOT NULL REFERENCES items (id),

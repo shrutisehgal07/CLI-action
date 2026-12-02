@@ -227,10 +227,11 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
 
 Implements `specs/data-model.md`: the shared merge, identity and recompute rules, and the schema checks that need the other commands. Most DM cases run through the CLI, so tasks T-DM-01 to T-DM-03 sit between ingest tasks in the execution order; T-DM-04 runs after followup. Items of DM that are implemented inside another module are listed in that module's task (DM-002, 004-009, 019, 024-028, 040 in ingest; DM-006 and DM-042 in T-ING-07; DM-010 and DM-011 in T-LST-02; DM-021 and DM-033 in done; DM-031, 032, 044, 045 in followup).
 
-- [ ] **T-DM-01** Task normalisation, duplicate key and merge on a single run
+- [x] **T-DM-01** Task normalisation, duplicate key and merge on a single run
   - Needs: T-ING-06
   - Requirements: ING-054, ING-056, ING-057, DM-012..016, DM-034, DM-035
-  - Test cases (21): TC-ING-054-01, TC-ING-056-01, TC-ING-057-01, TC-DM-012-01, TC-DM-012-02, TC-DM-013-01, TC-DM-013-02, TC-DM-013-03, TC-DM-013-04, TC-DM-013-05, TC-DM-013-06, TC-DM-014-01, TC-DM-014-02, TC-DM-015-01, TC-DM-016-01, TC-DM-034-01, TC-DM-035-01, TC-DM-025-01, TC-DM-025-02, TC-DM-026-01, TC-DM-026-02
+  - Test cases (20): TC-ING-054-01, TC-ING-057-01, TC-DM-012-01, TC-DM-012-02, TC-DM-013-01, TC-DM-013-02, TC-DM-013-03, TC-DM-013-04, TC-DM-013-05, TC-DM-013-06, TC-DM-014-01, TC-DM-014-02, TC-DM-015-01, TC-DM-016-01, TC-DM-025-01, TC-DM-025-02, TC-DM-026-01, TC-DM-026-02, TC-DM-034-01, TC-DM-035-01
+  - Moved to T-DM-02 (rule 7, needs the merged item due date): TC-ING-056-01
   - Run: `pytest -k "ING_054 or ING_056 or ING_057 or DM_012 or DM_013 or DM_014 or DM_015 or DM_016 or DM_034 or DM_035"`
   - Files: src/actiontrack/normalize.py (`task_key`: lower case, punctuation to space, due phrase and ` to ` removed, filler a/an/the as whole words, Unicode and NBSP safe), src/actiontrack/merge.py (duplicate key = `owner_key` (`p:<id>` / `a:<sorted candidate ids>` / `u`) + `task_key`; merge occurrences into one item), sql/schema.sql (unique index on items(owner_key, task_key)), sql/queries/find_item_by_key.sql
   - Done when: The worked task_key examples hold; reworded Acme quote lines merge into one item with one occurrence per line; same wording by two different resolved owners never merges; ambiguous items merge only with the same candidate set and never with resolved ones; all unassigned items share one identity.
@@ -238,7 +239,7 @@ Implements `specs/data-model.md`: the shared merge, identity and recompute rules
 - [ ] **T-DM-02** Derived item state: done, due date, display text, ID order
   - Needs: T-DM-01
   - Requirements: ING-058, ING-059, DM-017, DM-018 (case 01, 02, 03), DM-021 (case 01, 03), DM-036, DM-039
-  - Test cases (14): TC-ING-058-01, TC-ING-059-01, TC-DM-017-01, TC-DM-017-02, TC-DM-017-03, TC-DM-017-04, TC-DM-018-01, TC-DM-018-02, TC-DM-018-03, TC-DM-021-01, TC-DM-021-03, TC-DM-036-01, TC-DM-039-01, TC-DM-019-01
+  - Test cases (15): TC-ING-058-01, TC-ING-059-01, TC-DM-017-01, TC-DM-017-02, TC-DM-017-03, TC-DM-017-04, TC-DM-018-01, TC-DM-018-02, TC-DM-018-03, TC-DM-021-01, TC-DM-021-03, TC-DM-036-01, TC-DM-039-01, TC-DM-019-01, TC-ING-056-01
   - Run: `pytest -k "ING_058 or ING_059 or DM_017 or DM_018 or DM_021 or DM_036 or DM_039"`
   - Files: src/actiontrack/merge.py (recompute: done if any occurrence is ticked with `done_origin`=note and `done_at`=meeting date of the first tick, earliest non-null due date, display `task`/`owner_raw` from the newest note by meeting date then path, new IDs in meeting date, path, line, owner order), sql/queries/update_item_state.sql
   - Done when: A later ticked line closes an earlier open item (uppercase `[X]` too); only-unticked items stay open; the earliest due date wins and a null date never clears one; a fresh database built from the same folder twice gives identical IDs.
