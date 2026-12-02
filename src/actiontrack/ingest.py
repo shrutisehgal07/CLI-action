@@ -78,7 +78,7 @@ def parse_note(file: NoteFile, report: Report) -> ParsedNote | None:
     return ParsedNote(file, lines, header, meeting_date, source)
 
 
-def sync_note(conn: sqlite3.Connection, note: ParsedNote, now: str) -> int:
+def sync_note(conn: sqlite3.Connection, note: ParsedNote, now: str, report: Report) -> int:
     """Insert or update the ``notes`` row; return its id."""
     conn.execute(
         db.query("upsert_note"),
@@ -97,7 +97,32 @@ def sync_note(conn: sqlite3.Connection, note: ParsedNote, now: str) -> int:
         person = people.find_person(conn, people.clean_name(name))
         if person is not None:
             conn.execute(db.query("insert_attendee"), {"note_id": note_id, "person_id": person["id"]})
+    conn.execute(db.query("delete_note_occurrences"), {"note_id": note_id})
+    scan = note_parser.scan_items(note.lines, note.header.body_start)
+    for line_no, message in scan.warnings:
+        report.warn(f"{note.rel}:{line_no}: {message}")
+    for raw in scan.items:
+        store_item(conn, note, note_id, raw)
     return note_id
+
+
+def store_item(conn: sqlite3.Connection, note: ParsedNote, note_id: int, raw: note_parser.RawItem) -> None:
+    """Interim (T-ING-04): one unassigned item per occurrence; owners, due dates and
+    merging arrive with T-ING-05, T-ING-06 and T-DM-01."""
+    task = raw.action_cell if raw.form == "table_row" else raw.text
+    done = raw.checked
+    cur = conn.execute(db.query("insert_item"), {
+        "owner_state": "unassigned", "owner_person_id": None, "owner_raw": "",
+        "task": task, "task_key": task.lower(), "due_date": None,
+        "status": "done" if done else "open",
+        "done_origin": "note" if done else None,
+        "done_at": note.meeting_date.isoformat() if done else None,
+    })
+    conn.execute(db.query("insert_occurrence"), {
+        "item_id": cur.lastrowid, "note_id": note_id, "line_no": raw.line_no,
+        "raw_text": raw.raw_text, "form": raw.form, "checked": 1 if raw.checked else 0,
+        "due_raw": None, "due_date": None, "helper_note": None,
+    })
 
 
 def run(args: argparse.Namespace) -> int:
@@ -129,7 +154,7 @@ def run(args: argparse.Namespace) -> int:
                 for name in note.header.attendees:
                     people.ensure_person(conn, name, "attendee")
             for note in notes:
-                sync_note(conn, note, now)
+                sync_note(conn, note, now, report)
         conn.close()
     except (sqlite3.Error, OSError) as exc:
         eprint(f"error: cannot write database {args.db}: {exc}")

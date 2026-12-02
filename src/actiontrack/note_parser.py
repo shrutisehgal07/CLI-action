@@ -107,3 +107,124 @@ def parse_header(lines: list[str]) -> Header:
         elif not header.attendees and (m := _ATTENDEES.fullmatch(line.strip())):
             header.attendees = _split_list(m.group(1))
     return header
+
+
+# --------------------------------------------------------------------------
+# Item extraction (ING-019..028)
+# --------------------------------------------------------------------------
+_CHECKBOX_ITEM = re.compile(r"\s*[-*+]\s+\[([ xX])\]\s*(.*)")
+_ACTION_ITEM = re.compile(r"\s*ACTION:\s*(.*)", re.I)
+_FENCE = re.compile(r"\s*(```|~~~)")
+_TABLE_SEPARATOR_CELL = re.compile(r":?-+:?")
+
+
+@dataclass
+class RawItem:
+    """One item line before owner, task and due-date interpretation."""
+
+    line_no: int
+    raw_text: str
+    form: str            # checkbox | action_line | table_row
+    checked: bool
+    text: str = ""       # text after the marker (checkbox / ACTION lines)
+    owner_cell: str = "" # table rows only
+    action_cell: str = ""
+    due_cell: str = ""
+
+
+@dataclass
+class ScanResult:
+    items: list[RawItem] = field(default_factory=list)
+    warnings: list[tuple[int, str]] = field(default_factory=list)  # (line_no, message)
+
+
+def _strip_comments(line: str, in_comment: bool) -> tuple[str, bool, bool]:
+    """Remove HTML comment text from ``line``.
+
+    Returns (visible text, still inside an unclosed comment, saw a comment).
+    """
+    out: list[str] = []
+    pos = 0
+    saw = in_comment
+    while pos < len(line):
+        if in_comment:
+            end = line.find("-->", pos)
+            if end < 0:
+                return "".join(out), True, True
+            pos, in_comment = end + 3, False
+        else:
+            start = line.find("<!--", pos)
+            if start < 0:
+                out.append(line[pos:])
+                break
+            out.append(line[pos:start])
+            saw = True
+            pos, in_comment = start + 4, True
+    return "".join(out), in_comment, saw
+
+
+def _cells(line: str) -> list[str]:
+    inner = line.strip()
+    inner = inner[1:] if inner.startswith("|") else inner
+    inner = inner[:-1] if inner.endswith("|") else inner
+    return [c.strip() for c in inner.split("|")]
+
+
+def scan_items(lines: list[str], start: int = 0) -> ScanResult:
+    """Find item lines from ``lines[start:]``; ignore fenced code, HTML comments, blockquotes."""
+    result = ScanResult()
+    fence: str | None = None
+    fence_line = 0
+    in_comment = False
+    comment_line = 0
+    columns: dict[str, int] | None = None   # Owner/Action/Due column positions while in a table
+    for index in range(start, len(lines)):
+        line_no = index + 1
+        raw = lines[index]
+        if fence is not None:
+            if raw.lstrip().startswith(fence):
+                fence = None
+            continue
+        was_in_comment = in_comment
+        visible, in_comment, saw_comment = _strip_comments(raw, in_comment)
+        if in_comment and not was_in_comment:
+            comment_line = line_no
+        if saw_comment and not visible.strip():
+            continue
+        text = visible
+        m = _FENCE.match(text)
+        if m:
+            fence, fence_line = m.group(1), line_no
+            columns = None
+            continue
+        if text.lstrip().startswith(">"):
+            columns = None
+            continue
+        if text.lstrip().startswith("|"):
+            cells = _cells(text)
+            if columns is None:
+                lowered = [c.lower() for c in cells]
+                if {"owner", "action", "due"} <= set(lowered):
+                    columns = {name: lowered.index(name) for name in ("owner", "action", "due")}
+                continue
+            if all(_TABLE_SEPARATOR_CELL.fullmatch(c) for c in cells if c) and any(cells):
+                continue
+            pick = lambda name: cells[columns[name]] if columns[name] < len(cells) else ""
+            result.items.append(RawItem(
+                line_no, raw, "table_row", False,
+                owner_cell=pick("owner"), action_cell=pick("action"), due_cell=pick("due"),
+            ))
+            continue
+        columns = None
+        m = _CHECKBOX_ITEM.fullmatch(text)
+        if m and m.group(2).strip():
+            result.items.append(RawItem(line_no, raw, "checkbox", m.group(1) in "xX", text=m.group(2).strip()))
+            continue
+        m = _ACTION_ITEM.fullmatch(text)
+        if m and m.group(1).strip():
+            result.items.append(RawItem(line_no, raw, "action_line", False, text=m.group(1).strip()))
+    if fence is not None:
+        result.warnings.append((fence_line, f"unclosed code fence; the rest of the note was ignored"))
+    if in_comment:
+        result.warnings.append((comment_line, f"unclosed HTML comment; the rest of the note was ignored"))
+    return result
