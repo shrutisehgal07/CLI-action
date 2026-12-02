@@ -107,10 +107,14 @@ def extract_occurrences(note: ParsedNote, everyone: list[owners.Person]) -> tupl
         if raw.form == "table_row":
             owner_text, task = raw.owner_cell, dates.clean_task(raw.action_cell)
             due = dates.parse_due_cell(raw.due_cell, note.meeting_date)
+            unrecognised = False
         else:
             owner_text, task = owners.split_item_text(raw.text)
             due = dates.find_due(task, note.meeting_date)
+            unrecognised = dates.has_unrecognised_due_text(task, note.meeting_date)
             task = dates.strip_due(task, due)
+        if raw.form != "table_row" and unrecognised:
+            warnings.append(f"{note.rel}:{raw.line_no}: 'by'/'due' is not followed by a date; no due date set")
         spec = owners.parse_owner_text(owner_text)
         resolutions = [owners.resolve(name, attendees, everyone) for name in spec.names]
         resolutions.sort(key=lambda r: r.candidates[0].full_name if r.state == "resolved" else r.raw)
@@ -139,6 +143,18 @@ class Sync:
         self.notes_by_rel = {n.rel: n for n in notes}
         self._parsed: dict[str, tuple[list[ParsedOcc], list[str]]] = {}
         self.touched: set[int] = set()
+        self.created: set[int] = set()
+        self.attached: set[int] = set()
+        self._before: dict[int, tuple] = {}   # occurrence signature of an item at its first touch
+
+    def touch(self, item_id: int) -> None:
+        if item_id not in self._before:
+            self._before[item_id] = self._signature(item_id)
+        self.touched.add(item_id)
+
+    def _signature(self, item_id: int) -> tuple:
+        rows = self.conn.execute(db.query("select_item_signature"), {"item_id": item_id}).fetchall()
+        return tuple(tuple(r) for r in rows)
 
     def parsed(self, note: ParsedNote) -> tuple[list[ParsedOcc], list[str]]:
         if note.rel not in self._parsed:
@@ -170,16 +186,20 @@ class Sync:
             if person is not None:
                 conn.execute(db.query("insert_attendee"), {"note_id": note_id, "person_id": person["id"]})
         for row in conn.execute(db.query("select_note_item_ids"), {"note_id": note_id}).fetchall():
-            self.touched.add(row["item_id"])
+            self.touch(row["item_id"])
         conn.execute(db.query("delete_note_occurrences"), {"note_id": note_id})
         occurrences, warnings = self.parsed(note)
         for message in warnings:
             self.report.warn(message)
         for occ in occurrences:
             due_date = occ.due.date.isoformat() if occ.due else None
-            item_id, _created = merge.find_or_create_item(
+            item_id, created = merge.find_or_create_item(
                 conn, occ.identity, occ.resolution.raw, occ.task, occ.task_key, due_date)
-            self.touched.add(item_id)
+            if created:
+                self.created.add(item_id)
+                self._before[item_id] = ()
+            self.touch(item_id)
+            self.attached.add(item_id)
             conn.execute(db.query("insert_occurrence"), {
                 "item_id": item_id, "note_id": note_id, "line_no": occ.raw.line_no,
                 "raw_text": occ.raw.raw_text, "form": occ.raw.form,
@@ -190,8 +210,17 @@ class Sync:
         return note_id
 
     def recompute(self) -> None:
+        """Settle every touched item and fill in the report counts (D-71)."""
+        report = self.report
         for item_id in sorted(self.touched):
-            merge.recompute_item(self.conn, item_id, self.lookup)
+            changed = merge.recompute_item(self.conn, item_id, self.lookup)
+            if item_id in self.created:
+                report.items_new += 1
+            elif changed or self._signature(item_id) != self._before[item_id]:
+                report.items_updated += 1
+        for item_id in self.attached:
+            n = self.conn.execute(db.query("count_item_occurrences"), {"item_id": item_id}).fetchone()["n"]
+            report.duplicates_merged += max(n - 1, 0)
 
 
 def run(args: argparse.Namespace) -> int:

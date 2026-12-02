@@ -205,7 +205,7 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
   - Files: src/actiontrack/people.py (CSV `name,email`, header check, per-row warnings), src/actiontrack/ingest.py (validate before the transaction: missing, unreadable or wrong-header file exits 2; empty folder exits 1 with `no .md files found in <folder>`; load emails onto existing people or create them), sql/queries/set_person_email.sql
   - Done when: A good file sets emails (case-insensitive name match) and creates people who attend nothing; a bad header or missing file aborts with exit 2 and changes nothing; a broken row warns and is skipped; without `--people` nobody has an email.
 
-- [ ] **T-ING-08** Ingest summary and warnings
+- [x] **T-ING-08** Ingest summary and warnings
   - Needs: T-DM-03, T-ING-07
   - Requirements: ING-070, ING-072, ING-086
   - Test cases (4): TC-ING-070-01, TC-ING-072-01, TC-ING-086-01, TC-ING-063-01
