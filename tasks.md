@@ -161,10 +161,11 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
   - Files: src/actiontrack/discovery.py (recursive `.md` scan, case-insensitive, bytes to UTF-8 with BOM strip, empty/binary/NUL/unreadable classification), src/actiontrack/note_parser.py (`Date:` line and front-matter `date:` only), src/actiontrack/dates.py (meeting-date forms, filename fallback), src/actiontrack/ingest.py (store `notes` rows with relative `/` paths and `date_source`; skip list on stderr; exit 0/1 rules), sql/queries/insert_note.sql, upsert_note.sql
   - Done when: Valid notes are stored once each with ISO meeting dates and the right `date_source`; empty, binary and undated files are skipped and listed with reasons on stderr; other files still load; non-`.md` files are ignored silently; exit 0 when anything was ingested, 1 when `.md` files exist but none are valid.
 
-- [ ] **T-ING-03** Headers, front matter, attendees and people
+- [x] **T-ING-03** Headers, front matter, attendees and people
   - Needs: T-ING-02
   - Requirements: ING-012, ING-013, ING-017, ING-018, ING-061, DM-004, DM-005, DM-009
-  - Test cases (10): TC-ING-012-01, TC-ING-013-01, TC-ING-017-01, TC-ING-018-01, TC-ING-061-01, TC-DM-004-01, TC-DM-004-02, TC-DM-005-01, TC-DM-009-01, TC-DM-009-02
+  - Test cases (8): TC-ING-012-01, TC-ING-017-01, TC-ING-061-01, TC-DM-004-01, TC-DM-004-02, TC-DM-005-01, TC-DM-009-01, TC-DM-009-02
+  - Moved to T-ING-04 (rule 7, they assert on items): TC-ING-013-01, TC-ING-018-01
   - Run: `pytest -k "ING_012 or ING_013 or ING_017 or ING_018 or ING_061 or DM_004 or DM_005 or DM_009"`
   - Files: src/actiontrack/note_parser.py (`# Meeting:` title, `Attendees:`, YAML subset parser per P-03/D-53: `key: value`, `key: [a, b]`, block lists), src/actiontrack/ingest.py (people upsert from attendees, `note_attendees`, content hash, title), sql/queries/upsert_person.sql, insert_attendee.sql
   - Done when: Each distinct attendee name is one `people` row (`source` attendee, null email, correct `first_name`); same-first-name people stay separate; a note without attendees has none; the note row holds path, hash, title (or null), date, source and ingest timestamp.
@@ -172,7 +173,7 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
 - [ ] **T-ING-04** Item extraction forms and ignored regions
   - Needs: T-ING-03
   - Requirements: ING-005, ING-006, ING-019..028, ING-055, DM-028
-  - Test cases (21): TC-ING-002-01, TC-ING-007-02, TC-ING-015-01, TC-ING-090-01, TC-DM-007-01, TC-ING-005-01, TC-ING-006-01, TC-ING-019-01, TC-ING-020-01, TC-ING-021-01, TC-ING-022-01, TC-ING-023-01, TC-ING-024-01, TC-ING-025-01, TC-ING-025-02, TC-ING-026-01, TC-ING-027-01, TC-ING-028-01, TC-ING-055-01, TC-DM-028-01, TC-DM-028-02
+  - Test cases (23): TC-ING-013-01, TC-ING-018-01, TC-ING-002-01, TC-ING-007-02, TC-ING-015-01, TC-ING-090-01, TC-DM-007-01, TC-ING-005-01, TC-ING-006-01, TC-ING-019-01, TC-ING-020-01, TC-ING-021-01, TC-ING-022-01, TC-ING-023-01, TC-ING-024-01, TC-ING-025-01, TC-ING-025-02, TC-ING-026-01, TC-ING-027-01, TC-ING-028-01, TC-ING-055-01, TC-DM-028-01, TC-DM-028-02
   - Run: `pytest -k "ING_005 or ING_006 or ING_019 or ING_020 or ING_021 or ING_022 or ING_023 or ING_024 or ING_025 or ING_026 or ING_027 or ING_028 or ING_055 or DM_028"`
   - Files: src/actiontrack/note_parser.py (line scanner: fenced blocks ``` and ~~~ incl. unclosed, HTML comments incl. multi-line and unclosed, blockquotes; checkbox forms `-`/`*`/`+` with `[ ]`/`[x]`/`[X]`, nested items, `ACTION:` any case, Owner|Action|Due tables with reordered any-case headers; `[-]`/`[~]` are not items), src/actiontrack/ingest.py (occurrence per item line with raw line text, line number, form, `checked`; interim: one item per occurrence with owner stored as raw text and state `unassigned`, refined in T-ING-05 and T-DM-01), sql/queries/insert_item.sql, insert_occurrence.sql
   - Done when: All item forms in the samples are found anywhere in a note; blockquote, fenced and commented lines never create items (the agreed refund item in the incident note is kept); CRLF and non-ASCII text are stored correctly; occurrences keep the source line exactly as written.

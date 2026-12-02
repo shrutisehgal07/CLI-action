@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from actiontrack import clock, db, dates, note_parser
+from actiontrack import clock, db, dates, note_parser, people
 from actiontrack.discovery import NoteFile, discover
 from actiontrack.report import Report
 
@@ -91,7 +91,13 @@ def sync_note(conn: sqlite3.Connection, note: ParsedNote, now: str) -> int:
             "now": now,
         },
     )
-    return conn.execute(db.query("select_note_id"), {"path": note.rel}).fetchone()["id"]
+    note_id = conn.execute(db.query("select_note_id"), {"path": note.rel}).fetchone()["id"]
+    conn.execute(db.query("delete_note_attendees"), {"note_id": note_id})
+    for name in note.header.attendees:
+        person = people.find_person(conn, people.clean_name(name))
+        if person is not None:
+            conn.execute(db.query("insert_attendee"), {"note_id": note_id, "person_id": person["id"]})
+    return note_id
 
 
 def run(args: argparse.Namespace) -> int:
@@ -119,6 +125,9 @@ def run(args: argparse.Namespace) -> int:
         db.init_schema(conn)
         now = clock.now()
         with db.transaction(conn):
+            for note in notes:  # every attendee is known before any note is synced
+                for name in note.header.attendees:
+                    people.ensure_person(conn, name, "attendee")
             for note in notes:
                 sync_note(conn, note, now)
         conn.close()
