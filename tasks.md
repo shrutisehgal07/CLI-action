@@ -75,14 +75,14 @@ Task count: 47 (setup 9, ING 9, DM 4, LST 6, DON 3, FUP 9, EDG 2, NFR 5).
 
 These come first. They have no test cases of their own; each is finished when its done condition holds. Where a task changes nothing in the repo (T-SET-01), tick it in the next commit.
 
-- [ ] **T-SET-01** Install Python 3.11+ and verify it
+- [x] **T-SET-01** Install Python 3.11+ and verify it
   - Needs: -
   - Requirements: -
   - Test cases: none
   - Files: none (machine setup)
   - Done when: `py -3 --version` (or `python --version`) prints 3.11 or newer and is the real interpreter, not the Microsoft Store alias; `python -m venv --help` and `python -m pip --version` work. Recommended route (D-84): `winget install Python.Python.3.12`. Do not install anything until the user gives the go-ahead. Leave the Microsoft Store alias alone (the installer's PATH entry takes precedence). Nothing to commit: tick this task in the T-SET-02 commit.
 
-- [ ] **T-SET-02** pyproject, venv, pytest config, ignore files, Commands section
+- [x] **T-SET-02** pyproject, venv, pytest config, ignore files, Commands section
   - Needs: T-SET-01
   - Requirements: -
   - Test cases: none

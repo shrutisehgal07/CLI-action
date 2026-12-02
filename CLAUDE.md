@@ -124,4 +124,14 @@ These drive the specs and test data. Each is a behaviour the parser must handle 
 
 ## Commands
 
-Filled in by the first code tasks (venv, `pytest`, running the CLI). Until then there is nothing to run.
+Python 3.11+ is required (3.12 installed with `winget install Python.Python.3.12`). Run these from the repo root in PowerShell.
+
+```powershell
+python -m venv .venv                      # once
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"   # once, and after pyproject.toml changes
+.\.venv\Scripts\python.exe -m pytest      # whole suite
+.\.venv\Scripts\python.exe -m pytest -k "ING_074"   # tests for one requirement ID
+.\.venv\Scripts\python.exe -m actiontrack --help    # run the CLI (also: .\.venv\Scripts\actiontrack.exe)
+```
+
+pytest settings live in `pyproject.toml` (`testpaths = tests`, `pythonpath = src`, `--import-mode=importlib` so `tests/data-model/` needs no package file). The CLI commands are `ingest`, `list`, `done` and `followup`, with global `--db PATH` and `--today YYYY-MM-DD`.
