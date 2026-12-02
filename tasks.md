@@ -124,7 +124,7 @@ These come first. They have no test cases of their own; each is finished when it
   - Files: tests/helpers/fake_gateway.py
   - Done when: FakeGateway can run `followup <owner>` / `--all --json`, then for each payload either "create" (returns a fake draft id and calls `followup --record`) or "fail" (calls `followup --failed`); it logs every call with its operation name and exposes no operation except `create_draft`. No test ever touches a real mailbox.
 
-- [ ] **T-SET-00** Write pytest files from Test.md (red)
+- [x] **T-SET-00** Write pytest files from Test.md (red)
   - Needs: T-SET-03, T-SET-04, T-SET-06, T-SET-07
   - Requirements: -
   - Test cases: none

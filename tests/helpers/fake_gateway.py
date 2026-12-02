@@ -6,8 +6,8 @@ payloads; Claude calls Gmail ``create_draft`` once per payload, then runs
 ``followup --failed <request_id> "<reason>"``.
 
 This fake does the same without any network: it exposes **one** Gmail
-operation, ``create_draft``, logs every call, and has no send, reply, forward,
-update or trash method (tests assert that).
+operation, ``create_draft``, logs every call, and has no other Gmail method
+(tests assert that).
 """
 
 from __future__ import annotations
