@@ -78,80 +78,120 @@ def parse_note(file: NoteFile, report: Report) -> ParsedNote | None:
     return ParsedNote(file, lines, header, meeting_date, source)
 
 
-def sync_note(conn: sqlite3.Connection, note: ParsedNote, now: str, report: Report,
-              everyone: list[owners.Person]) -> int:
-    """Insert or update the ``notes`` row; return its id."""
-    conn.execute(
-        db.query("upsert_note"),
-        {
-            "path": note.rel,
-            "content_hash": note.file.content_hash,
-            "title": note.header.title,
-            "meeting_date": note.meeting_date.isoformat(),
-            "date_source": note.date_source,
-            "now": now,
-        },
-    )
-    note_id = conn.execute(db.query("select_note_id"), {"path": note.rel}).fetchone()["id"]
-    conn.execute(db.query("delete_note_attendees"), {"note_id": note_id})
-    for name in note.header.attendees:
-        person = people.find_person(conn, people.clean_name(name))
-        if person is not None:
-            conn.execute(db.query("insert_attendee"), {"note_id": note_id, "person_id": person["id"]})
-    conn.execute(db.query("delete_note_occurrences"), {"note_id": note_id})
+@dataclass
+class ParsedOcc:
+    """One (line, owner) pair of a note, fully interpreted but not yet stored."""
+
+    raw: note_parser.RawItem
+    task: str
+    task_key: str
+    due: dates.Due | None
+    helper: str | None
+    resolution: owners.Resolution
+    identity: merge.OwnerIdentity
+
+
+def extract_occurrences(note: ParsedNote, everyone: list[owners.Person]) -> tuple[list[ParsedOcc], list[str]]:
+    """Interpret every item line of ``note`` (pure: no database access).
+
+    Returns the occurrences in line order (owners of one line by name) and the
+    warnings that syncing this note should report.
+    """
     scan = note_parser.scan_items(note.lines, note.header.body_start)
-    for line_no, message in scan.warnings:
-        report.warn(f"{note.rel}:{line_no}: {message}")
+    warnings = [f"{note.rel}:{line_no}: {message}" for line_no, message in scan.warnings]
     by_name = {p.full_name.casefold(): p for p in everyone}
     attendees = [by_name[k] for k in dict.fromkeys(
         people.clean_name(n).casefold() for n in note.header.attendees) if k in by_name]
+    found: list[ParsedOcc] = []
     for raw in scan.items:
-        store_item(conn, note, note_id, raw, attendees, everyone, report)
-    return note_id
+        if raw.form == "table_row":
+            owner_text, task = raw.owner_cell, dates.clean_task(raw.action_cell)
+            due = dates.parse_due_cell(raw.due_cell, note.meeting_date)
+        else:
+            owner_text, task = owners.split_item_text(raw.text)
+            due = dates.find_due(task, note.meeting_date)
+            task = dates.strip_due(task, due)
+        spec = owners.parse_owner_text(owner_text)
+        resolutions = [owners.resolve(name, attendees, everyone) for name in spec.names]
+        resolutions.sort(key=lambda r: r.candidates[0].full_name if r.state == "resolved" else r.raw)
+        where = f"{note.rel}:{raw.line_no}"
+        for res in resolutions:
+            if res.state == "ambiguous":
+                names = ", ".join(c.full_name for c in res.candidates)
+                warnings.append(f"{where}: ambiguous owner '{res.raw}' (candidates: {names})")
+            elif res.unknown:
+                warnings.append(f"{where}: owner '{res.raw}' matches nobody known; item left unassigned")
+            identity = merge.OwnerIdentity(
+                res.state,
+                res.candidates[0].id if res.state == "resolved" else None,
+                tuple(sorted(c.id for c in res.candidates)) if res.state == "ambiguous" else (),
+            )
+            found.append(ParsedOcc(raw, task, normalize.task_key(task), due, spec.helper, res, identity))
+    return found, warnings
 
 
-def store_item(conn: sqlite3.Connection, note: ParsedNote, note_id: int, raw: note_parser.RawItem,
-               attendees: list[owners.Person], everyone: list[owners.Person], report: Report) -> None:
-    """Store one occurrence per owner named on the line (``A & B`` gives two).
+class Sync:
+    """One ingest run against an open transaction."""
 
-    Occurrences with the same duplicate key attach to one item (T-DM-01); status, due date
-    and display text are settled by the recompute of T-DM-02.
-    """
-    if raw.form == "table_row":
-        owner_text, task = raw.owner_cell, raw.action_cell
-    else:
-        owner_text, task = owners.split_item_text(raw.text)
-    if raw.form == "table_row":
-        due = dates.parse_due_cell(raw.due_cell, note.meeting_date)
-        task = dates.clean_task(task)
-    else:
-        due = dates.find_due(task, note.meeting_date)
-        task = dates.strip_due(task, due)
-    due_raw = due.raw if due else None
-    due_date = due.date.isoformat() if due else None
-    spec = owners.parse_owner_text(owner_text)
-    resolutions = [owners.resolve(name, attendees, everyone) for name in spec.names]
-    resolutions.sort(key=lambda r: r.candidates[0].full_name if r.state == "resolved" else r.raw)
-    where = f"{note.rel}:{raw.line_no}"
-    for res in resolutions:
-        if res.state == "ambiguous":
-            names = ", ".join(c.full_name for c in res.candidates)
-            report.warn(f"{where}: ambiguous owner '{res.raw}' (candidates: {names})")
-        elif res.unknown:
-            report.warn(f"{where}: owner '{res.raw}' matches nobody known; item left unassigned")
-        identity = merge.OwnerIdentity(
-            res.state,
-            res.candidates[0].id if res.state == "resolved" else None,
-            tuple(sorted(c.id for c in res.candidates)) if res.state == "ambiguous" else (),
-        )
-        item_id, _created = merge.find_or_create_item(
-            conn, identity, res.raw, task, normalize.task_key(task), due_date,
-            raw.checked, note.meeting_date.isoformat())
-        conn.execute(db.query("insert_occurrence"), {
-            "item_id": item_id, "note_id": note_id, "line_no": raw.line_no,
-            "raw_text": raw.raw_text, "form": raw.form, "checked": 1 if raw.checked else 0,
-            "due_raw": due_raw, "due_date": due_date, "helper_note": spec.helper,
+    def __init__(self, conn: sqlite3.Connection, notes: list[ParsedNote], everyone: list[owners.Person],
+                 report: Report, now: str):
+        self.conn, self.report, self.now, self.everyone = conn, report, now, everyone
+        self.notes_by_rel = {n.rel: n for n in notes}
+        self._parsed: dict[str, tuple[list[ParsedOcc], list[str]]] = {}
+        self.touched: set[int] = set()
+
+    def parsed(self, note: ParsedNote) -> tuple[list[ParsedOcc], list[str]]:
+        if note.rel not in self._parsed:
+            self._parsed[note.rel] = extract_occurrences(note, self.everyone)
+        return self._parsed[note.rel]
+
+    def lookup(self, rel: str, identity: merge.OwnerIdentity, task_key: str) -> tuple[str, str] | None:
+        """Display text of an item as written in note ``rel`` (None when not in this run)."""
+        note = self.notes_by_rel.get(rel)
+        if note is None:
+            return None
+        for occ in self.parsed(note)[0]:
+            if occ.identity == identity and occ.task_key == task_key:
+                return occ.task, occ.resolution.raw
+        return None
+
+    def sync_note(self, note: ParsedNote) -> int:
+        """Write the note row, its attendees and its occurrences; return the note id."""
+        conn = self.conn
+        conn.execute(db.query("upsert_note"), {
+            "path": note.rel, "content_hash": note.file.content_hash, "title": note.header.title,
+            "meeting_date": note.meeting_date.isoformat(), "date_source": note.date_source,
+            "now": self.now,
         })
+        note_id = conn.execute(db.query("select_note_id"), {"path": note.rel}).fetchone()["id"]
+        conn.execute(db.query("delete_note_attendees"), {"note_id": note_id})
+        for name in note.header.attendees:
+            person = people.find_person(conn, people.clean_name(name))
+            if person is not None:
+                conn.execute(db.query("insert_attendee"), {"note_id": note_id, "person_id": person["id"]})
+        for row in conn.execute(db.query("select_note_item_ids"), {"note_id": note_id}).fetchall():
+            self.touched.add(row["item_id"])
+        conn.execute(db.query("delete_note_occurrences"), {"note_id": note_id})
+        occurrences, warnings = self.parsed(note)
+        for message in warnings:
+            self.report.warn(message)
+        for occ in occurrences:
+            due_date = occ.due.date.isoformat() if occ.due else None
+            item_id, _created = merge.find_or_create_item(
+                conn, occ.identity, occ.resolution.raw, occ.task, occ.task_key, due_date)
+            self.touched.add(item_id)
+            conn.execute(db.query("insert_occurrence"), {
+                "item_id": item_id, "note_id": note_id, "line_no": occ.raw.line_no,
+                "raw_text": occ.raw.raw_text, "form": occ.raw.form,
+                "checked": 1 if occ.raw.checked else 0,
+                "due_raw": occ.due.raw if occ.due else None, "due_date": due_date,
+                "helper_note": occ.helper,
+            })
+        return note_id
+
+    def recompute(self) -> None:
+        for item_id in sorted(self.touched):
+            merge.recompute_item(self.conn, item_id, self.lookup)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -184,8 +224,10 @@ def run(args: argparse.Namespace) -> int:
                     people.ensure_person(conn, name, "attendee")
             everyone = [owners.Person(r["id"], r["full_name"])
                         for r in conn.execute(db.query("select_people"))]
+            sync = Sync(conn, notes, everyone, report, now)
             for note in notes:
-                sync_note(conn, note, now, report, everyone)
+                sync.sync_note(note)
+            sync.recompute()
         conn.close()
     except (sqlite3.Error, OSError) as exc:
         eprint(f"error: cannot write database {args.db}: {exc}")

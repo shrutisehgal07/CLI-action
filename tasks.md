@@ -236,7 +236,7 @@ Implements `specs/data-model.md`: the shared merge, identity and recompute rules
   - Files: src/actiontrack/normalize.py (`task_key`: lower case, punctuation to space, due phrase and ` to ` removed, filler a/an/the as whole words, Unicode and NBSP safe), src/actiontrack/merge.py (duplicate key = `owner_key` (`p:<id>` / `a:<sorted candidate ids>` / `u`) + `task_key`; merge occurrences into one item), sql/schema.sql (unique index on items(owner_key, task_key)), sql/queries/find_item_by_key.sql
   - Done when: The worked task_key examples hold; reworded Acme quote lines merge into one item with one occurrence per line; same wording by two different resolved owners never merges; ambiguous items merge only with the same candidate set and never with resolved ones; all unassigned items share one identity.
 
-- [ ] **T-DM-02** Derived item state: done, due date, display text, ID order
+- [x] **T-DM-02** Derived item state: done, due date, display text, ID order
   - Needs: T-DM-01
   - Requirements: ING-058, ING-059, DM-017, DM-018 (case 01, 02, 03), DM-021 (case 01, 03), DM-036, DM-039
   - Test cases (15): TC-ING-058-01, TC-ING-059-01, TC-DM-017-01, TC-DM-017-02, TC-DM-017-03, TC-DM-017-04, TC-DM-018-01, TC-DM-018-02, TC-DM-018-03, TC-DM-021-01, TC-DM-021-03, TC-DM-036-01, TC-DM-039-01, TC-DM-019-01, TC-ING-056-01
