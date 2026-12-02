@@ -114,13 +114,20 @@ def store_item(conn: sqlite3.Connection, note: ParsedNote, note_id: int, raw: no
                attendees: list[owners.Person], everyone: list[owners.Person], report: Report) -> None:
     """Store one occurrence per owner named on the line (``A & B`` gives two).
 
-    Interim (T-ING-05): every occurrence is its own item; due dates arrive with
-    T-ING-06 and merging with T-DM-01.
+    Interim (T-ING-06): every occurrence is its own item; merging arrives with T-DM-01.
     """
     if raw.form == "table_row":
         owner_text, task = raw.owner_cell, raw.action_cell
     else:
         owner_text, task = owners.split_item_text(raw.text)
+    if raw.form == "table_row":
+        due = dates.parse_due_cell(raw.due_cell, note.meeting_date)
+        task = dates.clean_task(task)
+    else:
+        due = dates.find_due(task, note.meeting_date)
+        task = dates.strip_due(task, due)
+    due_raw = due.raw if due else None
+    due_date = due.date.isoformat() if due else None
     spec = owners.parse_owner_text(owner_text)
     resolutions = [owners.resolve(name, attendees, everyone) for name in spec.names]
     resolutions.sort(key=lambda r: r.candidates[0].full_name if r.state == "resolved" else r.raw)
@@ -135,7 +142,7 @@ def store_item(conn: sqlite3.Connection, note: ParsedNote, note_id: int, raw: no
         cur = conn.execute(db.query("insert_item"), {
             "owner_state": res.state,
             "owner_person_id": res.candidates[0].id if res.state == "resolved" else None,
-            "owner_raw": res.raw, "task": task, "task_key": task.lower(), "due_date": None,
+            "owner_raw": res.raw, "task": task, "task_key": task.lower(), "due_date": due_date,
             "status": "done" if done else "open",
             "done_origin": "note" if done else None,
             "done_at": note.meeting_date.isoformat() if done else None,
@@ -146,7 +153,7 @@ def store_item(conn: sqlite3.Connection, note: ParsedNote, note_id: int, raw: no
         conn.execute(db.query("insert_occurrence"), {
             "item_id": cur.lastrowid, "note_id": note_id, "line_no": raw.line_no,
             "raw_text": raw.raw_text, "form": raw.form, "checked": 1 if raw.checked else 0,
-            "due_raw": None, "due_date": None, "helper_note": spec.helper,
+            "due_raw": due_raw, "due_date": due_date, "helper_note": spec.helper,
         })
 
 
