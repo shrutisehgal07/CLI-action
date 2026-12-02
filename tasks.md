@@ -96,7 +96,7 @@ These come first. They have no test cases of their own; each is finished when it
   - Files: src/actiontrack/__init__.py, __main__.py, cli.py (argparse, subcommands ingest/list/done/followup, global `--db` and `--today`, `main(argv) -> int`), clock.py (`today(args)`, `now()`, the only places the clock is read, P-06), stubs that raise NotImplementedError: discovery.py, note_parser.py, dates.py, owners.py, normalize.py, merge.py, people.py, ingest.py, report.py, listing.py, done.py, followup.py, gateway.py, db.py
   - Done when: `python -m actiontrack --help` lists the four subcommands and exits 0; importing every module works; the Stage 3 pytest files (if present) fail with NotImplementedError or assertion errors, never with import errors (red for the right reason).
 
-- [ ] **T-SET-04** Copy the 36 sample notes into the test fixtures
+- [x] **T-SET-04** Copy the 36 sample notes into the test fixtures
   - Needs: T-SET-02
   - Requirements: -
   - Test cases: none
