@@ -62,8 +62,9 @@ Unless stated otherwise, the acceptance criteria assume that all 36 sample notes
 - AC-FUP-013.1 Given `2026-09-17-billing-migration-sync.md` (attendees include both Priya Shah and Priya Nair; `- [ ] Priya to sign off the cutover checklist by Monday`, ambiguous), when `followup "Priya Nair" --today 2026-10-15` runs, then the item is listed under **Please confirm if this is yours** with due 2026-09-21 and not under Overdue.
 - AC-FUP-013.2 Given the same samples, when `followup "Priya Shah" --today 2026-10-15` runs, then the same item is listed under **Please confirm if this is yours** in Priya Shah's draft.
 
-**FUP-014** When a person has no item for Overdue, Open or Please confirm, the CLI shall create no draft, print a message saying there is nothing to follow up, and exit 0. No `drafts` row is written. (changed per D-60: a person with *only* Please-confirm items is not in this case; they get a draft, see FUP-034.)
+**FUP-014** When a person has no item for Overdue, Open or Please confirm, the CLI shall create no draft, print a message saying there is nothing to follow up, and exit 0. No `drafts` row is written. (changed per D-60: a person with *only* Please-confirm items is not in this case; they get a draft, see FUP-034.) With `--json` the stdout is `[]` and the message `Nothing to follow up for <Full Name>.` goes to stderr instead (D-76).
 - AC-FUP-014.1 Given an inline fixture where every item owned by Sam Okafor is done, when `followup Sam` runs, then the fake gateway records 0 calls, a "nothing to follow up" message names Sam Okafor, the exit code is 0 and the `drafts` table is unchanged.
+- AC-FUP-014.2 Given the same fixture, when `followup Sam --json` runs, then stdout is exactly `[]`, stderr holds `Nothing to follow up for Sam Okafor.`, the exit code is 0, no request row is written and the fake gateway records 0 calls.
 
 ## 3. `--all`
 
@@ -74,8 +75,9 @@ Unless stated otherwise, the acceptance criteria assume that all 36 sample notes
 **FUP-016** `followup --all` shall never create a draft for unassigned items. No draft is addressed to a group word such as `Everyone`, `Team`, `Someone`, `TBD` or `Owner`.
 - AC-FUP-016.1 Given `2026-09-30-q4-offsite.md` (`Everyone to submit their Q4 goals by 7 Oct`), when `followup --all` runs, then no draft is created for "Everyone" and no `drafts` row has a null `person_id`.
 
-**FUP-017** When no person qualifies, `followup --all` shall create no draft, print a message saying there is nothing to follow up, and exit 0.
+**FUP-017** When no person qualifies, `followup --all` shall create no draft, print a message saying there is nothing to follow up, and exit 0. With `--json` the stdout is `[]` and the nothing-to-follow-up message goes to stderr instead (D-76).
 - AC-FUP-017.1 Given an inline fixture where every item is done or unassigned, when `followup --all` runs, then the fake gateway records 0 calls and the exit code is 0.
+- AC-FUP-017.2 Given the same fixture, when `followup --all --json` runs, then stdout is exactly `[]`, stderr holds the nothing-to-follow-up message, the exit code is 0 and no request row is written.
 
 ## 4. Draft content
 
@@ -110,8 +112,8 @@ Unless stated otherwise, the acceptance criteria assume that all 36 sample notes
 **FUP-026** Re-running followup for an owner shall create a new draft through `create_draft`. An earlier draft is never updated, replaced or deleted.
 - AC-FUP-026.1 Given `followup "Priya Nair"` has already run once, when it runs again, then the fake gateway records a second `create_draft` call, no other gateway operation is called, and the `drafts` table holds two rows for Priya Nair with different `gmail_draft_id` values.
 
-**FUP-027** (changed per D-26) When an earlier draft is recorded for the same owner, the CLI shall write to stderr a notice identifying each earlier draft by Gmail draft id and creation time, so the user can delete stale drafts in Gmail.
-- AC-FUP-027.1 Given the second run in AC-FUP-026.1, then stderr includes a notice naming the first run's `gmail_draft_id`, and stdout does not.
+**FUP-027** (changed per D-26, D-78) When an earlier draft is recorded for the same owner, the CLI shall write to stderr, when `--record` records the new draft, one notice per earlier recorded draft, in the form `notice: earlier draft for <Full Name> exists (draft id <id>, created YYYY-MM-DDTHH:MM:SS); delete it in Gmail if stale`, so the user can delete stale drafts in Gmail. Pending or failed requests are not drafts and never trigger this notice.
+- AC-FUP-027.1 Given the second run in AC-FUP-026.1, then stderr includes a notice in the FUP-027 form naming the first run's `gmail_draft_id` and its creation time (seconds precision, no timezone suffix), and stdout does not.
 - AC-FUP-027.2 Given an owner with no earlier recorded draft, when followup runs for them, then no such notice is printed.
 
 **FUP-028** (changed per D-62) When `create_draft` fails (gateway unavailable or returns an error), the CLI shall report the error for that owner and write no `drafts` or `draft_items` row for the failed draft. It shall not retry through any other mail operation. Exit code and stream: FUP-045. Behaviour of `--all` after a failure: FUP-046.
@@ -363,8 +365,9 @@ All answered 2026-12-01 with the recommended option (see `open-questions.md`; D-
 
 The Gmail MCP connector is available to Claude, not to the Python process (plan.md P-01). `followup` therefore runs in two phases. The CLI **prepares** each draft, and the project skill `/followup` has Claude call Gmail `create_draft`, then **records** the result through the CLI. Wherever an earlier FUP requirement says the CLI "creates" a draft or "calls `create_draft`", read it as this prepare / create / record sequence. FUP-006/007 (exactly one of `<owner>` / `--all`) apply to the prepare mode. The "draft created" line (FUP-029) and the earlier-draft notice (FUP-027) are printed by `--record`.
 
-**FUP-055** `followup <owner>|--all` shall store each draft it builds as a pending draft request (owner, To, subject, exact body, listed items with their sections) and shall make no Gmail call itself. Without `--json` it prints one stdout line per request: `Draft prepared for <Full Name> (request <id>)`.
+**FUP-055** `followup <owner>|--all` shall store each draft it builds as a pending draft request (owner, To, subject, exact body, listed items with their sections) and shall make no Gmail call itself. Without `--json` it prints one stdout line per request: `Draft prepared for <Full Name> (request <id>)`. If the owner already has a pending request, a new request is still created and the old one stays pending; stderr then gets `notice: draft request <id> for <Full Name> is still pending` for each such old request (D-77).
 - AC-FUP-055.1: Given the sample folder is ingested, When `followup "Priya Nair" --today 2026-10-15` runs, Then one pending draft request exists for Priya Nair whose body equals the section 7 worked example, stdout is `Draft prepared for Priya Nair (request 1)`, no `drafts` row exists yet, and the fake gateway records 0 Gmail calls.
+- AC-FUP-055.2: Given Priya Nair already has pending request 1, When `followup "Priya Nair" --today 2026-10-15` runs again, Then request 2 is created, request 1 is still `pending`, stdout is `Draft prepared for Priya Nair (request 2)` and stderr holds `notice: draft request 1 for Priya Nair is still pending`.
 
 **FUP-056** With `--json`, the prepare mode shall print to stdout a JSON array with one object per prepared request: `request_id`, `owner`, `to` (empty string when there is no email), `subject`, `body`. Warnings still go to stderr.
 - AC-FUP-056.1: Given the same setup, When `followup "Priya Nair" --json --today 2026-10-15` runs, Then stdout parses as a JSON array of length 1 whose `subject` is `Follow-up: your open action items (7)` and whose `to` is `""`, and stderr holds the no-email warning (D-65).

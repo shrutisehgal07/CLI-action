@@ -30,7 +30,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 ## 1. Command and file discovery
 
-**ING-001** The `ingest` command shall take exactly one positional argument, the folder to read, and shall accept an optional `--people <file>` option and the global `--today YYYY-MM-DD` and `--db PATH` options (changed per D-29: `--db` added, see ING-109).
+**ING-001** The `ingest` command shall take exactly one positional argument, the folder to read, and shall accept an optional `--people <file>` option and the global `--today YYYY-MM-DD` and `--db PATH` options (changed per D-29: `--db` added, see ING-092).
 
 - AC-ING-001.1: Given the sample folder, When `ingest <sample folder>` is run, Then the command completes and stores items.
 - AC-ING-001.2: Given no folder argument, When `ingest` is run, Then it prints a usage error to stderr, exits with code 2 and stores nothing (changed per D-25: exit code fixed at 2).
@@ -88,7 +88,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 - AC-ING-012.1: Given `2026-09-01-quote-portal-kickoff.md`, When ingested, Then the note's title is `Quote portal kickoff`, meeting date 2026-09-01 (date source `header`) and attendees Priya Nair, Rahul Mehta, Anita Desai, Sam Okafor.
 - AC-ING-012.2: Given `2026-09-21-incident-review.md` (`# Meeting: Incident review: billing double-charge`), When ingested, Then the title is `Incident review: billing double-charge` (text after the first `Meeting: ` kept whole).
 
-**ING-013** Ingest shall read YAML front matter: a block opened by a first line `---` and closed by the next `---` line, with keys `title`, `date` and `attendees` given as a bracketed list `[A, B]` or as a YAML block list (changed per D-53: block lists added, see ING-104). Front matter lines shall never be treated as items.
+**ING-013** Ingest shall read YAML front matter: a block opened by a first line `---` and closed by the next `---` line, with keys `title`, `date` and `attendees` given as a bracketed list `[A, B]` or as a YAML block list (changed per D-53: block lists added, see ING-091). Front matter lines shall never be treated as items.
 
 - AC-ING-013.1: Given `2026-09-16-standup.md`, When ingested, Then title `Team standup`, meeting date 2026-09-16 (date source `front_matter`), attendees Anita Desai, Lena Fischer, Meera Iyer, and two items (Lena Fischer `draft the case study outline` due 2026-09-21; Meera Iyer `update the pipeline sheet` due 2026-09-18).
 - AC-ING-013.2: Given `2026-09-30-standup.md`, When ingested, Then attendees Priya Nair, Sam Okafor, Karan Joshi, and the line `- [ ] Priya to share the Q4 roadmap draft by Friday` resolves to Priya Nair, due 2026-10-02.
@@ -124,7 +124,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 ## 4. What is an action item
 
-**ING-019** A line shall be an action item when, after optional leading indentation, it starts with a list marker `-`, `*` or `+`, a space, and a checkbox `[ ]`, `[x]` or `[X]`, followed by text, with or without a space after `]` (changed per D-44, see ING-081). A checkbox with any other mark, such as `[-]` or `[~]`, does not make an item (changed per D-53, see ING-105).
+**ING-019** A line shall be an action item when, after optional leading indentation, it starts with a list marker `-`, `*` or `+`, a space, and a checkbox `[ ]`, `[x]` or `[X]`, followed by text, with or without a space after `]` (changed per D-44, see ING-080). A checkbox with any other mark, such as `[-]` or `[~]`, does not make an item (changed per D-53, see ING-091).
 
 - AC-ING-019.1: Given `2026-10-02-finance-sync.md`, When ingested, Then line 9 (`- [X] ...`), line 10 (`* [ ] ...`), line 11 (`+ [ ] ...`) and line 12 (`- [ ] ...`) each produce an item.
 - AC-ING-019.2: Given `2026-09-30-q4-offsite.md` lines 11 (`* [ ] Lena to run the customer survey, results due 15 October`) and 12 (`+ [ ] Sam to propose the on-call rotation by mid-October`), When ingested, Then both are items (Lena Fischer due 2026-10-15; Sam Okafor due 2026-10-15).
@@ -137,11 +137,11 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 - AC-ING-021.1: Given `2026-09-30-q4-offsite.md`, When ingested, Then items are found under `## Morning: where we are` (lines 9 to 12) and `## Afternoon: people and process` (lines 16 to 18, table row line 22, ACTION line 24): nine occurrences in total from this note (owners of lines 16 to 18 per ING-033 and ING-035).
 
-**ING-022** A line whose text (after optional indentation) starts with `ACTION:`, in any letter case (changed per D-53, see ING-106), shall be an action item; the text after `ACTION:` is parsed for owner, task and due date like a checkbox line, and the item is always open.
+**ING-022** A line whose text (after optional indentation) starts with `ACTION:`, in any letter case (changed per D-53, see ING-091), shall be an action item; the text after `ACTION:` is parsed for owner, task and due date like a checkbox line, and the item is always open.
 
 - AC-ING-022.1: Given `2026-09-30-q4-offsite.md` line 24 `ACTION: Karan to circulate the offsite summary tomorrow`, When ingested, Then an item is stored with owner Karan Joshi, task `circulate the offsite summary`, due 2026-10-01, status open, occurrence form `action_line`.
 
-**ING-023** A markdown table whose header row has the columns `Owner`, `Action`, `Due` (matched case-insensitively, in any column order; changed per D-53, see ING-107) shall yield one action item per data row (owner from the Owner cell, task from the Action cell, due date from the Due cell per ING-052). The header row and the separator row (`|---|---|---|`) shall not be items. Table rows are always open.
+**ING-023** A markdown table whose header row has the columns `Owner`, `Action`, `Due` (matched case-insensitively, in any column order; changed per D-53, see ING-091) shall yield one action item per data row (owner from the Owner cell, task from the Action cell, due date from the Due cell per ING-052). The header row and the separator row (`|---|---|---|`) shall not be items. Table rows are always open.
 
 - AC-ING-023.1: Given `2026-09-30-q4-offsite.md` lines 20 to 22, When ingested, Then exactly one item comes from the table: owner Anita Desai, task `Refresh the brand kit`, due 2026-10-09, status open, form `table_row`; no item has owner text `Owner` or task `Action`.
 
@@ -150,11 +150,11 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 - AC-ING-024.1: Given `2026-09-21-incident-review.md`, When ingested, Then line 9 `> - [ ] Karan to refund affected customers by Friday` produces no occurrence; exactly one Karan Joshi item `refund affected customers` exists, its only occurrence is line 17, and it has no due date (the quoted `by Friday` is not used).
 - AC-ING-024.2: Given the same file, When ingested, Then exactly four occurrences are stored for it (lines 14, 15, 16, 17).
 
-**ING-025** Lines inside a fenced code block (from a line starting with three backticks to the next such line, or the same with `~~~`) shall never be items (changed per D-53: `~~~` fences added, see ING-101; an unclosed fence, see ING-102).
+**ING-025** Lines inside a fenced code block (from a line starting with three backticks to the next such line, or the same with `~~~`) shall never be items (changed per D-53: `~~~` fences added; an unclosed fence, see ING-091).
 
 - AC-ING-025.1: Given `2026-10-09-security-review.md`, When ingested, Then line 10 `- [ ] Owner to remediate finding by <date>` produces no item (no unassigned item with owner text `Owner`, no task `remediate finding`).
 
-**ING-026** Text inside an HTML comment (`<!--` to `-->`, on one line or across several lines) shall never be an item (changed per D-53: an unclosed comment, see ING-103).
+**ING-026** Text inside an HTML comment (`<!--` to `-->`, on one line or across several lines) shall never be an item (changed per D-53: an unclosed comment, see ING-091).
 
 - AC-ING-026.1: Given `2026-10-09-security-review.md`, When ingested, Then line 13 `<!-- - [ ] Sam to buy hardware tokens for everyone by Friday ... -->` produces no item, and the note yields exactly the four items on lines 18 to 21.
 - AC-ING-026.2: Given an inline fixture `2026-10-21-sync.md` (valid header) with the lines `<!--`, `- [ ] Sam to order laptops`, `-->`, `- [ ] Sam to order chairs`, When ingested, Then only `order chairs` is stored.
@@ -232,7 +232,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 - AC-ING-036.2: Given the sample folder, When ingested, Then `2026-09-23-standup.md` line 8 `- [ ] Rahul to rebase the feature branch by Thursday` is ambiguous with candidates Rahul Mehta and Rahul Verma, due 2026-09-24.
 - AC-ING-036.3: Given an inline fixture `2026-10-24-sync.md` with `Date: 2026-10-24`, `Attendees: Meera Iyer` and the line `- [ ] Karan to send the invoice`, ingested together with `2026-09-02-standup.md` and `2026-09-03-billing-migration-sync.md`, When ingested, Then the item is resolved to Karan Joshi (no attendee is called Karan; exactly one known person is).
 
-**ING-037** If no attendee and no known person has the name, the item shall be unassigned with the raw owner text kept, and an unknown-owner warning shall be reported (changed per D-49: warning added, see ING-089).
+**ING-037** If no attendee and no known person has the name, the item shall be unassigned with the raw owner text kept, and an unknown-owner warning shall be reported (changed per D-49: warning added, see ING-086).
 
 - AC-ING-037.1: Given an inline fixture `2026-10-25-sync.md` (valid header, attendees `Sam Okafor`) with `- [ ] Jordan to book the room by Friday`, ingested into an otherwise empty database, When ingested, Then the item is unassigned, owner text `Jordan`, task `book the room`, due 2026-10-30.
 
@@ -269,7 +269,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 - AC-ING-042.1: Given each line in the table, When ingested, Then the item has no due date and the task shown.
 
-**ING-043** Explicit dates shall resolve to the date given, taking the year from the meeting date, except that a date written without a year rolls over to the next year when the meeting's year would put it more than 6 months before the meeting (changed per D-48, see ING-086). Accepted forms: ISO `YYYY-MM-DD` (year as written); `D Mon` / `D Month` (`10 Sep`, `15 October`); `Mon D` with optional ordinal suffix (`Oct 3rd`, `Oct 5th`); and a weekday name followed by an explicit date (`Wed 16 Sep`), which resolves to the explicit date. A day that does not exist in that month (e.g. `31 Sep`) does not parse.
+**ING-043** Explicit dates shall resolve to the date given, taking the year from the meeting date, except that a date written without a year rolls over to the next year when the meeting's year would put it more than 6 months before the meeting (changed per D-48, see ING-084). Accepted forms: ISO `YYYY-MM-DD` (year as written); `D Mon` / `D Month` (`10 Sep`, `15 October`); `Mon D` with optional ordinal suffix (`Oct 3rd`, `Oct 5th`); and a weekday name followed by an explicit date (`Wed 16 Sep`), which resolves to the explicit date. A day that does not exist in that month (e.g. `31 Sep`) does not parse.
 
 - AC-ING-043.1: Given the explicit-date rows of the worked table below, When ingested, Then each resolves as shown.
 - AC-ING-043.2: Given `2026-09-14-onboarding-flow-design.md` line 9 `by Wed 16 Sep`, When ingested, Then due 2026-09-16 and task `finalise the welcome-email copy`.
@@ -281,7 +281,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 - AC-ING-044.1: Given the weekday rows of the worked table below, When ingested, Then each resolves as shown.
 - AC-ING-044.2: Given an inline fixture `2026-09-01-same-day.md` with `Date: 2026-09-01` (Tuesday) and `- [ ] Sam to send the report by Tuesday`, When ingested, Then due 2026-09-08.
 
-**ING-045** `next <weekday>` shall resolve to that weekday in the calendar week following the meeting's week, where weeks run Monday to Sunday (changed per D-47: week definition fixed, see ING-084).
+**ING-045** `next <weekday>` shall resolve to that weekday in the calendar week following the meeting's week, where weeks run Monday to Sunday (changed per D-47: week definition fixed, see ING-083).
 
 - AC-ING-045.1: Given `2026-10-05-onboarding-retro.md` line 9 `- [ ] Rahul to start SSO spike by next Tuesday` (meeting Mon 2026-10-05), When ingested, Then due 2026-10-13 (owner Rahul Verma, task `start SSO spike`).
 - AC-ING-045.2: Given an inline fixture `2026-09-01-next.md` with `Date: 2026-09-01` (Tuesday) and `- [ ] Sam to send the report by next Friday`, When ingested, Then due 2026-09-11 (Friday of the week starting Mon 2026-09-07), not 2026-09-04.
@@ -293,7 +293,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 - AC-ING-046.3: Given `2026-09-02-standup.md` line 9 `by tomorrow` (meeting 2026-09-02), When ingested, Then due 2026-09-03.
 - AC-ING-046.4: Given an inline fixture `2026-09-01-today.md` with `Date: 2026-09-01` and `- [ ] Sam to send the agenda today`, When ingested, Then due 2026-09-01, task `send the agenda`.
 
-**ING-047** `end of week` shall resolve to the Friday of the meeting's week; `end of next week` to the Friday of the following week. Weeks run Monday to Sunday, and for a meeting on a Saturday or Sunday `end of week` is the following Friday (changed per D-47, see ING-084 and ING-085).
+**ING-047** `end of week` shall resolve to the Friday of the meeting's week; `end of next week` to the Friday of the following week. Weeks run Monday to Sunday, and for a meeting on a Saturday or Sunday `end of week` is the following Friday (changed per D-47, see ING-083).
 
 - AC-ING-047.1: Given `2026-09-03-billing-migration-sync.md` line 11 `by end of next week` (meeting Thu 2026-09-03), When ingested, Then due 2026-09-11 (owner Priya Shah, task `draft the test plan for invoice rounding`).
 - AC-ING-047.2: Given an inline fixture `2026-09-01-eow.md` with `Date: 2026-09-01` (Tuesday) and `- [ ] Sam to send the report by end of week`, When ingested, Then due 2026-09-04.
@@ -415,7 +415,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 ## 7. Task text
 
-**ING-054** The stored task text shall be the item text with the list marker, checkbox, owner text and the following ` to ` (or `@name:`) removed, and with the recognised due phrase (marker word included) removed together with a dash separator (`-` or `—`) and whitespace directly before it. Text that is not a recognised due phrase shall stay in the task. Surrounding whitespace is trimmed, and then trailing commas and dashes are trimmed; no words are removed (changed per D-45, see ING-082).
+**ING-054** The stored task text shall be the item text with the list marker, checkbox, owner text and the following ` to ` (or `@name:`) removed, and with the recognised due phrase (marker word included) removed together with a dash separator (`-` or `—`) and whitespace directly before it. Text that is not a recognised due phrase shall stay in the task. Surrounding whitespace is trimmed, and then trailing commas and dashes are trimmed; no words are removed (changed per D-45, see ING-081).
 
 | File | Line | Stored task |
 |---|---|---|
@@ -469,7 +469,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 ## 9. Re-ingest and re-sync
 
-**ING-062** On a later run, a previously ingested file whose content hash is unchanged shall not be re-parsed and shall be counted as unchanged; its note and occurrences stay as they are. Exception: when the set of known people changes in the run, every note is re-parsed (changed per D-42, see ING-099).
+**ING-062** On a later run, a previously ingested file whose content hash is unchanged shall not be re-parsed and shall be counted as unchanged; its note and occurrences stay as they are. Exception: when the set of known people changes in the run, every note is re-parsed (changed per D-42, see ING-089).
 
 - AC-ING-062.1: Given the sample folder has been ingested, When ingest runs again with no file changed, Then the report shows 32 unchanged files and 0 new items.
 
@@ -497,7 +497,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 ## 10. People file
 
-**ING-068** When `--people <file>` is given, ingest shall load each listed person (full name and email) before resolving owners, adding new people and filling in the empty email of an existing person whose full name matches case-insensitively; these people take part in the all-people fallback (ING-036). (Changed per D-41: name match is case-insensitive and the file email fills an empty one; file format and errors in ING-096 to ING-098.)
+**ING-068** When `--people <file>` is given, ingest shall load each listed person (full name and email) before resolving owners, adding new people and filling in the empty email of an existing person whose full name matches case-insensitively; these people take part in the all-people fallback (ING-036). (Changed per D-41: name match is case-insensitive and the file email fills an empty one; file format and errors in ING-088.)
 
 - AC-ING-068.1: Given a people file listing `Sam Okafor` with an email address, When the sample folder is ingested with `--people`, Then Sam Okafor has that email and there is still exactly one Sam Okafor.
 - AC-ING-068.2: Given a people file listing `Sam Smith` with an email address, When the sample folder is ingested for the first time with `--people`, Then `2026-09-23-standup.md` line 9 `Sam to rotate the staging credentials` is ambiguous with candidates Sam Okafor and Sam Smith.
@@ -511,14 +511,14 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 
 **ING-070** Ingest shall print to stdout a summary with: files read, items new, items updated, duplicates merged, and unchanged files.
 
-- AC-ING-070.1: Given the sample folder and an empty database, When ingested, Then the summary shows 32 files read, 95 new items, 0 updated items, 23 duplicates merged and 0 unchanged files (changed per D-50: all five counts stated; definitions in ING-092 and ING-093).
+- AC-ING-070.1: Given the sample folder and an empty database, When ingested, Then the summary shows 32 files read, 95 new items, 0 updated items, 23 duplicates merged and 0 unchanged files (changed per D-50: all five counts stated and defined: files read = every valid `.md` file scanned, including unchanged ones; items new = items created in this run; items updated = existing items whose status, due date, display text, orphaned flag or occurrence set changed; duplicates merged = occurrences beyond the first per item; unchanged files = files skipped because their content hash is unchanged).
 - AC-ING-070.2: Given the sample folder ingested once, When ingested again unchanged, Then the summary shows 32 files read, 0 new items, 0 updated items and 32 unchanged files (changed per D-50: files read includes unchanged files).
 
 **ING-071** After the summary, ingest shall print each skipped file with its reason, to stderr.
 
 - AC-ING-071.1: Given the sample folder, When ingested, Then stderr lists exactly `2026-09-09-notes-final-v2.md` (empty), `scratch.md` (not valid UTF-8 / corrupt) and `untitled.md` (no meeting date), each with its reason, and does not list `2026-09-19-offsite-draft.txt`.
 
-**ING-072** After the skipped files, ingest shall print warnings to stderr for: each ambiguous owner (file, line, owner text, candidate full names) and each meeting date taken from the file name (file, unparseable value if any, date used). The other warnings are the unknown owner (ING-089), unrecognised due text (ING-090), an unclosed fence or comment (ING-102, ING-103) and a bad people-file row (ING-098) (changed per D-49 and D-53: list of warning kinds completed).
+**ING-072** After the skipped files, ingest shall print warnings to stderr for: each ambiguous owner (file, line, owner text, candidate full names) and each meeting date taken from the file name (file, unparseable value if any, date used). The other warnings are the unknown owner and unrecognised due text (ING-086), an unclosed fence or comment (ING-091) and a bad people-file row (ING-088) (changed per D-49 and D-53: list of warning kinds completed).
 
 - AC-ING-072.1: Given the sample folder, When ingested, Then stderr contains one ambiguous-owner warning for each of: `2026-09-17-billing-migration-sync.md` line 9 (`Priya`: Priya Nair, Priya Shah), `2026-09-23-standup.md` line 8 (`Rahul`: Rahul Mehta, Rahul Verma), `2026-09-30-q4-offsite.md` line 16 (`Priya`), `2026-09-30-q4-offsite.md` line 17 (`Rahul`), `2026-10-07-standup.md` line 9 (`Rahul`), `2026-10-08-billing-go-no-go.md` line 9 (`Priya`).
 - AC-ING-072.2: Given the sample folder, When ingested, Then stderr contains a date-fallback warning for `2026-10-03-sales-pipeline.md` (`sometime last week`, 2026-10-03) and for no other file.
@@ -528,7 +528,7 @@ This spec says what `ingest` must do. What is stored (entities, fields, the dupl
 - AC-ING-073.1: Given the sample folder (three malformed files), When ingested, Then exit code 0.
 - AC-ING-073.2: Given the sample folder already ingested, When ingested again unchanged, Then exit code 0.
 
-**ING-074** Ingest shall exit with code 2 (usage error), with an error on stderr and nothing stored, when the folder does not exist or is not a folder. When the folder exists but cannot be read, ingest shall exit non-zero with an error on stderr and nothing stored (the exact code is an open question). (Changed per D-51 and D-25: exit code 2 for a missing folder.)
+**ING-074** Ingest shall exit with code 2 (usage error), with an error on stderr and nothing stored, when the folder does not exist or is not a folder. When the folder exists but cannot be read, ingest shall also exit 2 with an error on stderr and nothing stored. (Changed per D-51, D-25 and D-71..D-78 (TQ-04): exit code 2 for a missing, non-folder or unreadable folder.)
 
 - AC-ING-074.1: Given a path that does not exist, When `ingest <path>` runs, Then an error naming the path is printed to stderr, the exit code is 2, and the database is unchanged (no database file is created if none existed).
 - AC-ING-074.2: Given the path of the file `2026-09-02-standup.md` instead of a folder, When `ingest <that path>` runs, Then an error naming the path is printed to stderr and the exit code is 2.
@@ -574,7 +574,7 @@ How the provisional numbers are made up (all from the 32 valid notes; the 3 malf
 
 - AC-ING-080.1: Given a note with `- [ ] Book the venue` and `- [ ]Priya to send the quote`, When ingested, Then there is one unassigned item with task `Book the venue` and one item owned by Priya with task `send the quote`.
 
-**ING-081** After due-date stripping, ingest shall trim trailing commas and dashes from the task text and remove no words. (D-45)
+**ING-081** Retired (A-4): covered by ING-054. After due-date stripping, ingest shall trim trailing commas and dashes from the task text and remove no words. (D-45)
 
 - AC-ING-081.1: Given `- [ ] Lena to run the customer survey, results due 15 October` in a note dated 2026-09-30, When ingested, Then the task is `run the customer survey, results` and due is 2026-10-15; given `Karan to cut cloud costs by 10% — proposal by 2026-10-09`, Then the task is `cut cloud costs by 10% — proposal`.
 
@@ -582,7 +582,7 @@ How the provisional numbers are made up (all from the 32 valid notes; the 3 malf
 
 - AC-ING-082.1: Given `- [ ] Priya to send the quote by Friday, latest by 12 Oct` in a note dated 2026-09-01, When ingested, Then the due date is 2026-10-12.
 
-**ING-083** Weeks shall run Monday to Sunday; for a meeting on a Saturday or Sunday, `end of week` shall resolve to the following Friday. (D-47)
+**ING-083** Retired (A-4): covered by ING-047. Weeks shall run Monday to Sunday; for a meeting on a Saturday or Sunday, `end of week` shall resolve to the following Friday. (D-47)
 
 - AC-ING-083.1: Given `- [ ] Sam to file the report by end of week` in a note dated 2026-09-05 (Saturday), When ingested, Then the due date is 2026-09-11; in a note dated 2026-09-01 (Tuesday) it is 2026-09-04.
 
@@ -606,7 +606,7 @@ How the provisional numbers are made up (all from the 32 valid notes; the 3 malf
 
 - AC-ING-088.1: Given a people CSV with rows `Priya Nair,p@x.com` and `Broken`, When ingested, Then Priya Nair is known with that email and a warning names the bad row.
 
-**ING-089** When the set of known people changes between runs, ingest shall re-parse all notes, not only changed ones. (D-42)
+**ING-089** Retired (A-4): covered by ING-062. When the set of known people changes between runs, ingest shall re-parse all notes, not only changed ones. (D-42)
 
 - AC-ING-089.1: Given a folder ingested with no people file, When ingested again with a CSV that adds a person named as owner in an unchanged note, Then that note is re-parsed and the owner is resolved.
 
@@ -614,9 +614,9 @@ How the provisional numbers are made up (all from the 32 valid notes; the 3 malf
 
 - AC-ING-090.1: Given a note whose first bytes are EF BB BF followed by `# Meeting: Sync`, When ingested, Then the title is `Sync` and the note is ingested normally.
 
-**ING-091** Ingest shall support these syntax variants: `~~~` fences; an unclosed fence or HTML comment excludes the rest of the file and gives a warning; YAML block-list `attendees:`; `- [-]` and `- [~]` are not items; `ACTION:` in any case; table headers in any case and column order. (D-53)
+**ING-091** Retired (A-4): covered by ING-013, ING-019, ING-022, ING-023, ING-025, ING-026. Ingest shall support these syntax variants: `~~~` fences; an unclosed fence or HTML comment excludes the rest of the file and gives a warning; YAML block-list `attendees:`; `- [-]` and `- [~]` are not items; `ACTION:` in any case; table headers in any case and column order. (D-53)
 
-- AC-ING-091.1: Given a note with `action: Sam to ship it`, a table with header `Task | owner | Due`, and an unclosed `~~~` fence followed by `- [ ] Rahul to skip`, When ingested, Then the action and table row are items, the fenced line is not, and one warning is printed.
+- AC-ING-091.1: Given a note with `action: Sam to ship it`, a table with header `Due | action | Owner`, and an unclosed `~~~` fence followed by `- [ ] Rahul to skip`, When ingested, Then the action and table row are items, the fenced line is not, and one warning is printed.
 
 **ING-092** The database path shall come from `--db`, default `./actiontrack.db`; the summary shall go to stdout and warnings, skipped files and errors to stderr. (D-29, D-26)
 

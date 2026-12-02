@@ -121,6 +121,7 @@ CLI action/
 
 - Each test is named after its requirement ID (`test_ING_046_...`), with a matching `TC-<ID>-<nn>` row in its module's `Test.md` (8 columns per CLAUDE.md). Status starts at `Not run`.
 - CLI tests call `main(argv)` in-process with `tmp_path` databases and always pass `--today`. Fixture sets named in the specs (QP, BM, AR, OX, TB, LT, CONFIRM-ONLY, SAME-DATE, ...) are built by `conftest.py` helpers.
+- Test folder `tests/data-model/` keeps its hyphenated name (CLAUDE.md); pytest runs with `--import-mode=importlib` so it needs no package `__init__` (decision D-82).
 - ING-077 whole-folder totals: the first green run against `fixtures/notes/` fixes the provisional numbers, and `specs/ingest.md` is then updated with them in the same commit.
 - Red first: stage 3 ends with all tests failing for the right reason, because the modules are stubs that raise `NotImplementedError`.
 

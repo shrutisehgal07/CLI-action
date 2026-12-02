@@ -130,9 +130,9 @@ Which items each draft covered, and in which section.
 
 ### Structure
 
-**DM-001** The data model shall consist of exactly the entities `people`, `notes`, `note_attendees`, `items`, `item_candidates`, `occurrences`, `drafts` and `draft_items`, with the fields, nullability and uniqueness given in "Entities and fields".
+**DM-001** (changed per D-79) The data model shall consist of exactly ten entities: `people`, `notes`, `note_attendees`, `items`, `item_candidates`, `occurrences`, `drafts`, `draft_items` and, per A-2 (DM-044, DM-045), `draft_requests` and `draft_request_items`, with the fields, nullability and uniqueness given in "Entities and fields".
 
-- AC-DM-001.1: Given a newly initialised database, When its structure is inspected, Then the eight entities exist and each has exactly the fields listed above.
+- AC-DM-001.1: Given a newly initialised database, When its structure is inspected, Then the ten entities exist and each has exactly the fields listed above.
 - AC-DM-001.2: Given a newly initialised database, When an `items` row is written with `status` = `overdue`, Then the write is rejected.
 
 **DM-002** All calendar dates shall be stored as ISO `YYYY-MM-DD` and all timestamps as ISO 8601 date-times.

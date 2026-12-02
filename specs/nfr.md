@@ -30,9 +30,9 @@ Relies on: ING-004, D-22, D-39, D-29.
 Relies on: FUP-030, FUP-031, FUP-032, FUP-033, D-23.
 - AC-NFR-007.1: Given the repository, When a test scans `src/` and `tests/` for `send_message`, `reply`, `forward` and `update_draft`, Then none are found outside the one test that asserts their absence, and the gateway interface exposes only `create_draft`.
 
-**NFR-008** Local-only data. The tool shall open no network connection except the Gmail draft gateway used by `followup`; `ingest`, `list` and `done` shall work with the network disabled.
+**NFR-008** (changed per D-80) Local-only data. The CLI shall open no network connection of any kind: `ingest`, `list`, `done` and `followup` all work with the network disabled. Gmail drafts are created by Claude through the `/followup` skill (plan.md P-01), never by the CLI.
 Relies on: FUP-030, D-23, D-29.
-- AC-NFR-008.1: Given sockets are blocked in the test process, When `ingest`, `list` and `done` run, Then all succeed, and only `followup` touches the fake gateway.
+- AC-NFR-008.1: Given sockets are blocked in the test process, When `ingest`, `list` and `done` run, Then all four succeed (`followup` only prepares pending draft requests) and the CLI makes no socket connection.
 
 **NFR-009** SQL in files, parameterised. All SQL shall live in `sql/` (`schema.sql` and named query files); code shall load it from there and pass every value as a bound parameter, never by string formatting.
 Relies on: DM-001, CLAUDE.md (Stack).

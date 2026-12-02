@@ -1,6 +1,6 @@
 # Ingest test cases
 
-Scope: ING-001..ING-092 (`specs/ingest.md`). Depth: Regression with a Smoke subset (6 cases). One case per requirement plus 6 boundary/error extras; all cases **Not run**. ING-081, ING-083, ING-089, ING-091 have no case of their own (Amendment A-4, see Traceability).
+Scope: ING-001..ING-092 (`specs/ingest.md`). Depth: Regression with a Smoke subset (6 cases). One case per requirement plus 6 boundary/error extras; all cases **Not run**. ING-081, ING-083, ING-089, ING-091 are retired in the spec (A-4, D-72) and have no case of their own (see Traceability).
 
 Assumptions and shorthand: `N/` = `tests/fixtures/notes/` (sample files, read-only). **D0** = fresh `--db t.db`, global `--today 2026-10-15` on every command, no `--people`, fixtures present. `ingest X` = `actiontrack --db t.db --today 2026-10-15 ingest X`. "Inspect" = read stored notes/items/occurrences with sqlite3 on `t.db` (names per `specs/data-model.md`) or `list`. "Valid header" = `# Meeting: T`, `Date: <d>`, `Attendees: <a>` lines. Inline fixtures are new files in a temp folder. Warning/skip texts are not quoted unless the spec fixes them: assert they name the file (and line/value where stated).
 
@@ -77,28 +77,28 @@ Assumptions and shorthand: `N/` = `tests/fixtures/notes/` (sample files, read-on
 | ING-067 | TC-ING-067-01 | |
 | ING-068 | TC-ING-068-01 | |
 | ING-069 | TC-ING-069-01 | |
-| ING-070 | TC-ING-070-01 | See OQ-TC-INGEST-001 |
+| ING-070 | TC-ING-070-01 | Count definitions per D-71 |
 | ING-071 | TC-ING-071-01 | |
 | ING-072 | TC-ING-072-01 | See OQ-TC-INGEST-003 |
 | ING-073 | TC-ING-073-01 | |
-| ING-074 | TC-ING-074-01 | Unreadable-folder code not tested, see OQ-TC-INGEST-004 |
+| ING-074 | TC-ING-074-01, TC-ING-074-02 | -02: unreadable folder, exit 2 (D-74) |
 | ING-075 | TC-ING-075-01 | |
 | ING-076 | TC-ING-076-01 | |
 | ING-077 | TC-ING-077-01 | Provisional totals, see OQ-TC-INGEST-005 |
 | ING-078 | TC-ING-078-01 | |
 | ING-079 | TC-ING-079-01 | |
 | ING-080 | TC-ING-080-01 | |
-| ING-081 | shared with TC-ING-054-01 · A-4 retire candidate | Repeats ING-054; trailing comma/dash data in TC-ING-054-01 |
+| ING-081 | shared with TC-ING-054-01 · retired (A-4) | Repeats ING-054; trailing comma/dash data in TC-ING-054-01 |
 | ING-082 | TC-ING-082-01 | |
-| ING-083 | shared with TC-ING-047-01 · A-4 retire candidate | Repeats ING-047; Saturday data in TC-ING-047-01 |
+| ING-083 | shared with TC-ING-047-01 · retired (A-4) | Repeats ING-047; Saturday data in TC-ING-047-01 |
 | ING-084 | TC-ING-084-01, TC-ING-084-02 | -02: 6-month boundary |
 | ING-085 | TC-ING-085-01 | |
 | ING-086 | TC-ING-086-01 | |
 | ING-087 | TC-ING-087-01 | |
 | ING-088 | TC-ING-088-01 | |
-| ING-089 | shared with TC-ING-062-01 · A-4 retire candidate | Repeats ING-062 exception; people-change step in TC-ING-062-01 |
+| ING-089 | shared with TC-ING-062-01 · retired (A-4) | Repeats ING-062 exception; people-change step in TC-ING-062-01 |
 | ING-090 | TC-ING-090-01 | |
-| ING-091 | shared with TC-ING-013-01, -019-01, -022-01, -023-01, -025-01, -025-02, -026-01 · A-4 retire candidate | Repeats ING-013/019/022/023/025/026 syntax rules; D-53 variants spread over those cases |
+| ING-091 | shared with TC-ING-013-01, -019-01, -022-01, -023-01, -025-01, -025-02, -026-01 · retired (A-4) | Repeats ING-013/019/022/023/025/026 syntax rules; D-53 variants spread over those cases |
 | ING-092 | TC-ING-092-01 | |
 
 ## Test cases
@@ -184,6 +184,7 @@ Assumptions and shorthand: `N/` = `tests/fixtures/notes/` (sample files, read-on
 | TC-ING-072-01 | Verify that ambiguous-owner and date-fallback warnings are on stderr [Regression · P1 · EP] (`test_ING_072_warnings_stderr`) | D0 | 1. `ingest N/`<br>2. Capture stderr | N/ | One ambiguous-owner warning for each of: 09-17 billing-migration-sync line 9, 09-23 standup line 8, offsite 16, offsite 17, 10-07 standup line 9, go-no-go line 9 (file, line, owner text, candidates); date-fallback warning for sales-pipeline only (`sometime last week`, 2026-10-03). | - | Not run |
 | TC-ING-073-01 | Verify that exit code is 0 when skips occurred or all files are unchanged [Smoke · P1 · EP] (`test_ING_073_exit_zero`) | D0 | 1. `ingest N/`; read exit code<br>2. `ingest N/` again | N/ | Both exit 0. | - | Not run |
 | TC-ING-074-01 | Verify that a missing folder or a file path gives exit 2 and no database change [Regression · P1 · EG] (`test_ING_074_bad_folder_exit_2`) | D0; no t.db | 1. `ingest N/nope`<br>2. `ingest N/2026-09-02-standup.md` | missing path; a file path | Both: error naming the path on stderr, exit 2; step 1 creates no db file. | - | Not run |
+| TC-ING-074-02 | Verify that a folder that exists but cannot be read gives exit 2, an error on stderr and no database change [Regression · P2 · EG] (`test_ING_074_unreadable_folder_exit_2`) | D0; no t.db; the test makes listing the folder raise `PermissionError` (monkeypatch, since Windows ACLs are not portable) | 1. `ingest <that folder>` | an existing empty folder with the patched listing | Error naming the folder on stderr, exit 2, no db file created | - | Not run |
 | TC-ING-075-01 | Verify that exit 1 is returned when no file is a valid note, but 0 for unchanged valid notes [Regression · P1 · EG] (`test_ING_075_nothing_ingested_exit_1`) | D0 | 1. `ingest dirBad` (copies of the three malformed files)<br>2. `ingest N/` twice, check second exit code | `N/scratch.md`, `N/2026-09-09-notes-final-v2.md`, `N/untitled.md` | 1: all three listed skipped on stderr, exit 1. 2: second run exit 0. | - | Not run |
 | TC-ING-076-01 | Verify that two runs leave identical items, IDs and occurrences [E2E · P1 · EP] (`test_ING_076_idempotent`) | D0 | 1. `ingest N/`; snapshot all items and occurrences<br>2. `ingest N/`; snapshot<br>3. Compare | N/ | Snapshots are identical. | - | Not run |
 | TC-ING-077-01 | Verify that the sample folder gives 32 ingested, 3 skipped, 1 non-md ignored [E2E · P1 · EP] [Inferred: totals other than 32/3/1 are provisional] (`test_ING_077_sample_totals`) | D0 | 1. `ingest N/`<br>2. Count notes, skipped, ignored; also people, occurrences, items, done, ambiguous, unassigned | N/ | 32 notes, 3 skipped, 1 ignored (fixed). Provisional: 9 people, 118 occurrences, 95 items, 13 done, 6 ambiguous, 5 unassigned, 23 merged into 18 items; any mismatch is reported for the spec to be corrected. | - | Not run |
@@ -202,8 +203,8 @@ Assumptions and shorthand: `N/` = `tests/fixtures/notes/` (sample files, read-on
 
 ## Open questions
 
-- OQ-TC-INGEST-001: ING-070 cites the count definitions in "ING-092 and ING-093", but ING-092 is the database-path requirement and ING-093 does not exist (definitions are in ING-077 and D-50). Which requirement defines "items updated" and "duplicates merged"? Affects TC-ING-070-01.
-- OQ-TC-INGEST-002: AC-ING-091.1 uses table header `Task | owner | Due`, but ING-023 requires the columns `Owner`, `Action`, `Due`. Is `Task` an accepted alias for `Action`? Affects TC-ING-023-01 (written with `due | ACTION | Owner` instead).
-- OQ-TC-INGEST-003: ING-072 and others cite requirement IDs (ING-089, 090, 096-099, 101-107) that do not exist or mean something else in the current numbering (e.g. ING-089 is the re-parse rule, ING-090 the BOM). Which requirements define the unknown-owner, unrecognised-due, unclosed-fence/comment and bad-people-row warnings? Affects TC-ING-072-01, TC-ING-025-02, TC-ING-026-01, TC-ING-088-01.
-- OQ-TC-INGEST-004: ING-074 leaves the exit code for a folder that exists but cannot be read unspecified. No case written. Affects ING-074.
-- OQ-TC-INGEST-005: ING-077 totals other than 32 notes / 3 skipped / 1 ignored (9 people, 118 occurrences, 95 items, 13 done, 6 ambiguous, 5 unassigned, 23 merged) are provisional; ING-070 uses 95 and 23. Affects TC-ING-070-01, TC-ING-077-01.
+- OQ-TC-INGEST-001: Resolved by D-71 (TQ-01). Count definitions are in AC-ING-070.1 (D-50).
+- OQ-TC-INGEST-002: Resolved by D-72 (TQ-02). AC-ING-091.1 now uses `Due | action | Owner`; ING-091 is retired.
+- OQ-TC-INGEST-003: Resolved by D-73 (TQ-03). Cross-references in `specs/ingest.md` repaired by decision mapping.
+- OQ-TC-INGEST-004: Resolved by D-74 (TQ-04). Unreadable folder exits 2 (TC-ING-074-02).
+- OQ-TC-INGEST-005: Open by design, D-75 (TQ-05). ING-077 totals other than 32 notes / 3 skipped / 1 ignored stay provisional until the first run; ING-070 uses 95 and 23. Affects TC-ING-070-01, TC-ING-077-01.
