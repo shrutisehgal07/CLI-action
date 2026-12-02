@@ -144,7 +144,7 @@ These come first. They have no test cases of their own; each is finished when it
 
 Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089, ING-091 (A-4, D-72). Tests live in `tests/ingest/`.
 
-- [ ] **T-ING-01** ingest command shell and folder validation
+- [x] **T-ING-01** ingest command shell and folder validation
   - Needs: T-SET-05, T-SET-06
   - Requirements: ING-074
   - Test cases (2): TC-ING-074-01, TC-ING-074-02
