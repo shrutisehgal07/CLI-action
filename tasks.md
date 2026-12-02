@@ -131,7 +131,7 @@ These come first. They have no test cases of their own; each is finished when it
   - Files: tests/<module>/test_*.py for ingest, list, done, followup, data-model, edge-cases and nfr (one function per requirement ID, named `test_<REQ>_<slug>`, TC IDs in the docstring, each following its Test.md row; Gmail only through FakeGateway), tests/fixtures/extra/ (new fixture notes the cases need)
   - Done when: `pytest` collects a test for every non-retired requirement and every TC row has a matching function; all of them fail red for the right reason (NotImplementedError from the stubs or a failed assertion), none with an import or collection error. Nothing is made green here. Stage 3 work (D-81), run after Python is installed and before the first code task.
 
-- [ ] **T-SET-08** Traceability check script
+- [x] **T-SET-08** Traceability check script
   - Needs: T-SET-00
   - Requirements: -
   - Test cases: none
