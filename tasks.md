@@ -117,7 +117,7 @@ These come first. They have no test cases of their own; each is finished when it
   - Files: tests/conftest.py (and tests/helpers/ if split): `tmp_db`, `run_cli(*argv)` calling `main(argv)` in process and returning stdout, stderr, exit code (always passing `--db` and `--today`), frozen `clock.now()` stub, `make_note()`/inline-note writer, builders for the named fixture sets used in Test.md (D0, P-FULL, P-EMPTY, QP, BM, AR, OX, TB, LT, CONFIRM-ONLY, SAME-DATE)
   - Done when: A throwaway check shows `run_cli("ingest", ...)` returns the three values and honours the injected today; no real clock is read in `src/` outside `clock.py` (grep). This is Stage 3 work (D-81) and is written here, before T-SET-00 uses it.
 
-- [ ] **T-SET-07** FakeGateway: the test double that plays Claude's part
+- [x] **T-SET-07** FakeGateway: the test double that plays Claude's part
   - Needs: T-SET-06
   - Requirements: -
   - Test cases: none
