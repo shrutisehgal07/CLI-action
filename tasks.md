@@ -152,10 +152,11 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
   - Files: src/actiontrack/cli.py (ingest parser, exit-code and stream conventions D-25/D-26, usage error exit 2), src/actiontrack/ingest.py (validate folder before any DB write)
   - Done when: A missing folder, a file path, and a folder that cannot be read all exit 2 with a stderr message and no database file or rows created.
 
-- [ ] **T-ING-02** Discovery, decoding, malformed skipping and note dates
+- [x] **T-ING-02** Discovery, decoding, malformed skipping and note dates
   - Needs: T-ING-01, T-SET-04
   - Requirements: ING-002, ING-003, ING-004, ING-007, ING-008, ING-009, ING-010, ING-011, ING-014, ING-015, ING-016, ING-071, ING-073, ING-075, ING-090, DM-002, DM-007 (case 01), DM-008, DM-040
-  - Test cases (24): TC-ING-002-01, TC-ING-003-01, TC-ING-004-01, TC-ING-007-01, TC-ING-007-02, TC-ING-008-01, TC-ING-009-01, TC-ING-010-01, TC-ING-011-01, TC-ING-014-01, TC-ING-015-01, TC-ING-016-01, TC-ING-071-01, TC-ING-073-01, TC-ING-075-01, TC-ING-090-01, TC-DM-002-01, TC-DM-002-02, TC-DM-007-01, TC-DM-008-01, TC-DM-008-02, TC-DM-008-03, TC-DM-008-04, TC-DM-040-01
+  - Test cases (19): TC-ING-003-01, TC-ING-004-01, TC-ING-007-01, TC-ING-008-01, TC-ING-009-01, TC-ING-010-01, TC-ING-011-01, TC-ING-014-01, TC-ING-016-01, TC-ING-071-01, TC-ING-073-01, TC-ING-075-01, TC-DM-002-01, TC-DM-002-02, TC-DM-008-01, TC-DM-008-02, TC-DM-008-03, TC-DM-008-04, TC-DM-040-01
+  - Moved to T-ING-04 (rule 7, they assert on items or occurrences): TC-ING-002-01, TC-ING-007-02, TC-ING-015-01, TC-ING-090-01, TC-DM-007-01
   - Run: `pytest -k "ING_002 or ING_003 or ING_004 or ING_007 or ING_008 or ING_009 or ING_010 or ING_011 or ING_014 or ING_015 or ING_016 or ING_071 or ING_073 or ING_075 or ING_090 or DM_002 or DM_007 or DM_008 or DM_040"`
   - Files: src/actiontrack/discovery.py (recursive `.md` scan, case-insensitive, bytes to UTF-8 with BOM strip, empty/binary/NUL/unreadable classification), src/actiontrack/note_parser.py (`Date:` line and front-matter `date:` only), src/actiontrack/dates.py (meeting-date forms, filename fallback), src/actiontrack/ingest.py (store `notes` rows with relative `/` paths and `date_source`; skip list on stderr; exit 0/1 rules), sql/queries/insert_note.sql, upsert_note.sql
   - Done when: Valid notes are stored once each with ISO meeting dates and the right `date_source`; empty, binary and undated files are skipped and listed with reasons on stderr; other files still load; non-`.md` files are ignored silently; exit 0 when anything was ingested, 1 when `.md` files exist but none are valid.
@@ -171,7 +172,7 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
 - [ ] **T-ING-04** Item extraction forms and ignored regions
   - Needs: T-ING-03
   - Requirements: ING-005, ING-006, ING-019..028, ING-055, DM-028
-  - Test cases (16): TC-ING-005-01, TC-ING-006-01, TC-ING-019-01, TC-ING-020-01, TC-ING-021-01, TC-ING-022-01, TC-ING-023-01, TC-ING-024-01, TC-ING-025-01, TC-ING-025-02, TC-ING-026-01, TC-ING-027-01, TC-ING-028-01, TC-ING-055-01, TC-DM-028-01, TC-DM-028-02
+  - Test cases (21): TC-ING-002-01, TC-ING-007-02, TC-ING-015-01, TC-ING-090-01, TC-DM-007-01, TC-ING-005-01, TC-ING-006-01, TC-ING-019-01, TC-ING-020-01, TC-ING-021-01, TC-ING-022-01, TC-ING-023-01, TC-ING-024-01, TC-ING-025-01, TC-ING-025-02, TC-ING-026-01, TC-ING-027-01, TC-ING-028-01, TC-ING-055-01, TC-DM-028-01, TC-DM-028-02
   - Run: `pytest -k "ING_005 or ING_006 or ING_019 or ING_020 or ING_021 or ING_022 or ING_023 or ING_024 or ING_025 or ING_026 or ING_027 or ING_028 or ING_055 or DM_028"`
   - Files: src/actiontrack/note_parser.py (line scanner: fenced blocks ``` and ~~~ incl. unclosed, HTML comments incl. multi-line and unclosed, blockquotes; checkbox forms `-`/`*`/`+` with `[ ]`/`[x]`/`[X]`, nested items, `ACTION:` any case, Owner|Action|Due tables with reordered any-case headers; `[-]`/`[~]` are not items), src/actiontrack/ingest.py (occurrence per item line with raw line text, line number, form, `checked`; interim: one item per occurrence with owner stored as raw text and state `unassigned`, refined in T-ING-05 and T-DM-01), sql/queries/insert_item.sql, insert_occurrence.sql
   - Done when: All item forms in the samples are found anywhere in a note; blockquote, fenced and commented lines never create items (the agreed refund item in the incident note is kept); CRLF and non-ASCII text are stored correctly; occurrences keep the source line exactly as written.
