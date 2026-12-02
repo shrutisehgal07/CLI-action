@@ -197,7 +197,7 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
   - Files: src/actiontrack/dates.py (marker detection `by`/`due`/`on` + date phrase, trailing `today`/`tomorrow`/`EOD`/`EOD tomorrow`, `from`/`for`/`before` never mark a due date, last phrase on a line wins, explicit dates with year rollover D-48, weekdays strictly after the meeting date, `next <weekday>`, end of week/next week/month, `mid-<Month>`, table Due cell), src/actiontrack/note_parser.py (strip the due phrase from task text), src/actiontrack/ingest.py (`due_raw`, `due_date` per occurrence, resolved against the meeting date)
   - Done when: Every row of the worked due-date table in `specs/ingest.md` resolves as shown (table-driven); `from 9 Oct` and `Saturday 10 Oct` are not due dates; a line without a recognised phrase has no due date; each occurrence keeps its own due values.
 
-- [ ] **T-ING-07** People file (`--people`)
+- [x] **T-ING-07** People file (`--people`)
   - Needs: T-ING-03
   - Requirements: ING-068, ING-069, ING-087, ING-088, DM-006, DM-042
   - Test cases (10): TC-ING-068-01, TC-ING-069-01, TC-ING-087-01, TC-ING-088-01, TC-DM-006-01, TC-DM-006-02, TC-DM-006-03, TC-DM-042-01, TC-DM-042-02, TC-DM-042-03

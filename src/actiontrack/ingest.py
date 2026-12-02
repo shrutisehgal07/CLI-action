@@ -201,12 +201,22 @@ def run(args: argparse.Namespace) -> int:
         eprint(problem)
         return EXIT_USAGE
 
+    loaded = None
+    if args.people:
+        try:
+            loaded = people.read_people_file(Path(args.people))
+        except people.PeopleFileError as exc:
+            eprint(f"error: {exc}")
+            return EXIT_USAGE
+
     found = discover(folder)
     if found.md_count == 0 and not found.skipped:
         eprint(f"no .md files found in {folder}")
         return EXIT_ERROR
 
     report = Report(skipped=[(s.rel, s.reason) for s in found.skipped])
+    if loaded is not None:
+        report.warnings.extend(loaded.warnings)
     notes = [n for n in (parse_note(f, report) for f in found.notes) if n is not None]
     notes.sort(key=lambda n: n.sort_key)
 
@@ -219,6 +229,8 @@ def run(args: argparse.Namespace) -> int:
         db.init_schema(conn)
         now = clock.now()
         with db.transaction(conn):
+            if loaded is not None:  # people file first, so its emails and names count everywhere
+                people.apply_people(conn, loaded)
             for note in notes:  # every attendee is known before any note is synced
                 for name in note.header.attendees:
                     people.ensure_person(conn, name, "attendee")
