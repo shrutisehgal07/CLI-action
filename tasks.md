@@ -103,7 +103,7 @@ These come first. They have no test cases of their own; each is finished when it
   - Files: tests/fixtures/notes/ (copy of `C:\Users\shruti.sehgal_codita\Downloads\notes (1)\notes\`), tests/fixtures/extra/ (empty, for new fixture notes later)
   - Done when: 36 files present and byte-identical to the source (compare SHA-256; `scratch.md` PNG bytes and the 0-byte file included); files are read-only; `git ls-files --eol tests/fixtures/notes` shows no line-ending conversion.
 
-- [ ] **T-SET-05** Schema, db layer and named-query loader
+- [x] **T-SET-05** Schema, db layer and named-query loader
   - Needs: T-SET-03
   - Requirements: -
   - Test cases: none
