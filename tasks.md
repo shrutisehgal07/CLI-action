@@ -110,7 +110,7 @@ These come first. They have no test cases of their own; each is finished when it
   - Files: sql/schema.sql (people, notes, note_attendees, items, item_candidates, occurrences, drafts, draft_items, plus draft_requests and draft_request_items per A-2; CHECK status IN (open, done), owner_state values, UNIQUE keys, foreign keys), sql/queries/*.sql (one named file per query, parameterised), src/actiontrack/db.py (connect with `PRAGMA foreign_keys=ON`, init schema and `PRAGMA user_version`, `query(name)` loader, transaction context manager)
   - Done when: `sqlite3 :memory: < sql/schema.sql` loads cleanly; inserting `items.status = 'overdue'` or a dangling foreign key fails; the schema columns match `specs/data-model.md` section 3 and the A-2 addition in plan.md section 3. The data-model test cases go green later (T-DM-04, and per feature below).
 
-- [ ] **T-SET-06** Test helpers: tmp database, CLI runner, injected clock, fixture builders
+- [x] **T-SET-06** Test helpers: tmp database, CLI runner, injected clock, fixture builders
   - Needs: T-SET-03, T-SET-04
   - Requirements: -
   - Test cases: none
