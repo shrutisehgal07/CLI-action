@@ -229,16 +229,22 @@ def run(args: argparse.Namespace) -> int:
         db.init_schema(conn)
         now = clock.now()
         with db.transaction(conn):
+            people_changed = False
             if loaded is not None:  # people file first, so its emails and names count everywhere
-                people.apply_people(conn, loaded)
+                people_changed = people.apply_people(conn, loaded)
             for note in notes:  # every attendee is known before any note is synced
                 for name in note.header.attendees:
-                    people.ensure_person(conn, name, "attendee")
+                    people_changed |= people.ensure_person(conn, name, "attendee")[1]
+            stored = {r["path"]: r["content_hash"] for r in conn.execute(db.query("select_note_hashes"))}
             everyone = [owners.Person(r["id"], r["full_name"])
                         for r in conn.execute(db.query("select_people"))]
             sync = Sync(conn, notes, everyone, report, now)
             for note in notes:
-                sync.sync_note(note)
+                # an unchanged note is skipped, unless the set of known people changed (D-42)
+                if not people_changed and stored.get(note.rel) == note.file.content_hash:
+                    report.unchanged_files += 1
+                else:
+                    sync.sync_note(note)
             sync.recompute()
         conn.close()
     except (sqlite3.Error, OSError) as exc:

@@ -208,7 +208,7 @@ Implements `specs/ingest.md`. Retired and not tasked: ING-081, ING-083, ING-089,
 - [ ] **T-ING-08** Ingest summary and warnings
   - Needs: T-DM-03, T-ING-07
   - Requirements: ING-070, ING-072, ING-086
-  - Test cases (3): TC-ING-070-01, TC-ING-072-01, TC-ING-086-01
+  - Test cases (4): TC-ING-070-01, TC-ING-072-01, TC-ING-086-01, TC-ING-063-01
   - Run: `pytest -k "ING_070 or ING_072 or ING_086"`
   - Files: src/actiontrack/report.py (five counts per D-71: files read, items new, items updated, duplicates merged, unchanged files; skip list; warnings for ambiguous owners, date fallbacks, `by`/`due` followed by non-date text, rows without emails), src/actiontrack/ingest.py, src/actiontrack/cli.py (stdout summary, stderr problems)
   - Done when: The summary prints the five counts on stdout; warnings appear on stderr after the skip list; no warning for `by 2026-09-08` on a known owner; counts are defined exactly as in AC-ING-070.1.
@@ -244,10 +244,11 @@ Implements `specs/data-model.md`: the shared merge, identity and recompute rules
   - Files: src/actiontrack/merge.py (recompute: done if any occurrence is ticked with `done_origin`=note and `done_at`=meeting date of the first tick, earliest non-null due date, display `task`/`owner_raw` from the newest note by meeting date then path, new IDs in meeting date, path, line, owner order), sql/queries/update_item_state.sql
   - Done when: A later ticked line closes an earlier open item (uppercase `[X]` too); only-unticked items stay open; the earliest due date wins and a null date never clears one; a fresh database built from the same folder twice gives identical IDs.
 
-- [ ] **T-DM-03** Re-ingest: hash skip, re-sync, orphaning, sticky done, people change
+- [x] **T-DM-03** Re-ingest: hash skip, re-sync, orphaning, sticky done, people change
   - Needs: T-DM-02, T-ING-07
   - Requirements: ING-060, ING-062..067, ING-076, DM-007 (case 02), DM-018 (case 04, 05), DM-020 (case 01, 03), DM-022, DM-023, DM-029, DM-030, DM-037, DM-041, DM-043
-  - Test cases (25): TC-ING-060-01, TC-ING-062-01, TC-ING-063-01, TC-ING-064-01, TC-ING-065-01, TC-ING-066-01, TC-ING-067-01, TC-ING-076-01, TC-DM-007-02, TC-DM-018-04, TC-DM-018-05, TC-DM-020-01, TC-DM-020-03, TC-DM-022-01, TC-DM-022-02, TC-DM-023-01, TC-DM-023-02, TC-DM-029-01, TC-DM-029-02, TC-DM-030-01, TC-DM-030-02, TC-DM-037-01, TC-DM-037-02, TC-DM-041-01, TC-DM-043-01
+  - Test cases (21): TC-ING-060-01, TC-ING-062-01, TC-ING-064-01, TC-ING-066-01, TC-ING-067-01, TC-ING-076-01, TC-DM-007-02, TC-DM-018-04, TC-DM-018-05, TC-DM-020-01, TC-DM-020-03, TC-DM-022-01, TC-DM-022-02, TC-DM-023-01, TC-DM-023-02, TC-DM-029-01, TC-DM-029-02, TC-DM-030-01, TC-DM-030-02, TC-DM-041-01, TC-DM-043-01
+  - Moved by rule 7: TC-ING-063-01 to T-ING-08 (summary counts), TC-ING-065-01 to T-DON-02 (needs done); TC-DM-037-01/02 deferred to T-NFR-05, waiting for the DM-037 reword (user decision 2026-12-02: keep D-20/ING-066, see proposed session dm037-reword)
   - Run: `pytest -k "ING_060 or ING_062 or ING_063 or ING_064 or ING_065 or ING_066 or ING_067 or ING_076 or DM_007 or DM_018 or DM_020 or DM_022 or DM_023 or DM_029 or DM_030 or DM_037 or DM_041 or DM_043"`
   - Files: src/actiontrack/ingest.py (per-note sync in meeting date then path order; unchanged hash skipped; changed notes replace their occurrences; notes now malformed or missing left untouched, D-20; re-parse every note when the set of known people changes, D-42; one transaction per run, P-05), src/actiontrack/merge.py (orphaned flag, ID never reused, done never reopened, due date recomputed on every re-sync), sql/queries/delete_note_occurrences.sql, mark_orphaned.sql
   - Done when: Re-running on an unchanged folder changes nothing; an edited note updates its own occurrences only; an item that loses its last line is kept as orphaned with its ID and last due date; a new same-first-name person turns an unchanged note's resolved item into an ambiguous one; no person row is ever deleted.
@@ -331,7 +332,7 @@ Implements `specs/done.md`. Tests live in `tests/done/`. DON-014 (done items sta
 - [ ] **T-DON-02** Done is sticky across ingest
   - Needs: T-DON-01, T-DM-03
   - Requirements: DON-006, DON-016, DM-020 (case 02), DM-038
-  - Test cases (5): TC-DON-006-01, TC-DON-016-01, TC-DM-020-02, TC-DM-038-01, TC-DM-038-02
+  - Test cases (6): TC-DON-006-01, TC-DON-016-01, TC-DM-020-02, TC-DM-038-01, TC-DM-038-02, TC-ING-065-01
   - Run: `pytest -k "DON_006 or DON_016 or DM_020 or DM_038"`
   - Files: src/actiontrack/merge.py (a later tick or unticked line never changes `done_origin`/`done_at` set by `done`; a tick followed by `done` keeps origin `note` and the first tick date)
   - Done when: After re-ingest, including an unticked or removed source line and a later ticked line, a CLI-done item keeps `done_origin`=cli and its `done_at`; the first closure always wins.
@@ -485,7 +486,7 @@ Implements `specs/nfr.md`: cross-cutting checks over the finished modules. Tests
 - [ ] **T-NFR-05** Final regression run and traceability sign-off
   - Needs: T-NFR-04
   - Requirements: -
-  - Test cases: none
+  - Test cases (2): TC-DM-037-01, TC-DM-037-02
   - Files: test cases/*/Test.md and test cases/README.md (Actual outcome and Status from the real run only), tests/tools/check_traceability.py
   - Done when: The whole suite passes (`pytest`); the traceability script reports every non-retired requirement with a TC and a test function; every TC row has Actual outcome and Status filled from this run (never `Pass` without running).
 
